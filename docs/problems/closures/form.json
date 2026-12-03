@@ -212,10 +212,11 @@
    ],
    "lean": [
     "MLC.Foundations.Form.differentiable_phaseParameter",
+    "MLC.Foundations.Form.areaMultiplicity_of_fibre_bound",
     "MLC.Foundations.Form.virtualComparison_of_degree_bound"
    ],
    "verdict": "partial",
-   "note": "Φ_l(c)=f_c^l(c) is entire; moduli bounds mod(level k)≤d_k·W(loops k) with d_k≤D give VirtualComparison with K_d=D and the virtual transfer. Missing: proper maps of annuli with multiplicity and the duality W_loops≤λ_cross."
+   "note": "Φ_l(c)=f_c^l(c) is entire; moduli bounds mod(level k)≤d_k·W(loops k) with d_k≤D give VirtualComparison with K_d=D and the virtual transfer. For the area hypothesis of V.6.3.2.2.1, at most d distinct preimages in the open source give the weighted area bound with factor d. The annulus application still needs the proper maps at the virtual levels, a uniform degree bound, transport of crossing arcs and the loop/crossing comparisons on both annuli."
   },
   {
    "entry": "R237",
