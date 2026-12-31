@@ -156,6 +156,7 @@ import Mlc.Foundations.FQcWeightedRadial
 import Mlc.Foundations.FQcAnnulusComparison
 import Mlc.Foundations.FQcOpenAnnulusBound
 import Mlc.Foundations.FQcOpenAnnulusEnds
+import Mlc.Foundations.FQcOpenAnnulusDuality
 import Mlc.Foundations.FQcGrotzsch
 import Mlc.Foundations.FQcAnnulus
 import Mlc.Foundations.FQcBeltrami

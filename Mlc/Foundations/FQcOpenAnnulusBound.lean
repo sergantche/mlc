@@ -15,10 +15,10 @@ open MeasureTheory Set ENNReal Filter Metric MLC.Research
 
 variable {r R : ℝ} {f : ℂ → ℂ} {K O : Set ℂ}
 
--- The representative is measurable on the plane, but the Jacobian measure
--- samples it only on A. Zeroing the whole metric outside A also removes any
--- contribution from the outer endpoint in the Ioc version of radial_cs.
-private lemma exists_pullback_weight {A : Set ℂ} (hA : IsOpen A)
+/-- Pull a weight back by a univalent chart on an open set without increasing
+its area. The measurable representative agrees pointwise on the chart domain,
+including on planar null sets that a curve may follow. -/
+lemma exists_pullback_weight {A : Set ℂ} (hA : IsOpen A)
     (hf : DifferentiableOn ℂ f A) (hi : InjOn f A) {ρ : ℂ → ℝ≥0∞} (hρ : Measurable ρ) :
     ∃ σ : ℂ → ℝ≥0∞, Measurable σ ∧
       EqOn σ (fun z => ρ (f z) * ENNReal.ofReal ‖deriv f z‖) A ∧

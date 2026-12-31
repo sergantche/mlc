@@ -124,8 +124,9 @@ a change of definitions alone do not close an obligation for the dynamical objec
    nesting and other geometric hypotheses for those actual objects. **Open.**
 3. **Overcome the boundary restriction.** Open-ring loop transport, radial
    completion and the sharp weighted joining-family upper bound have passed the
-   new pinned checks. The automatic end correspondence below awaits Lean
-   validation. The reverse joining inequality and dynamical application remain open.
+   new pinned checks. Automatic end correspondence and its two applications
+   have also passed, as has the reverse inequality for bounded rings with
+   open round charts. The dynamical application remains open.
    **Open, with partial supporting results.**
 4. **Construct and control the maps between the required annuli.** Polynomial
    holomorphicity is available; the required dynamical domains, images and marked
@@ -138,7 +139,7 @@ a change of definitions alone do not close an obligation for the dynamical objec
 hypotheses. R236 and the dynamical instance of VT remain open; the migration changes
 no progress percentages, closure verdicts or validation policies.
 
-## Automatic end correspondence (source written, Lean check pending)
+## Automatic end correspondence
 
 The candidate holds. The new module `Mlc/Foundations/FQcOpenAnnulusEnds.lean`
 works in `MLC.Foundations.Qc`. Let `A = openRoundAnnulus r R` with `0 < r < R`,
@@ -208,25 +209,105 @@ onto ℂ minus zero, with empty outer frontier.
   in place of the cylinder cover. The all-subset argument and frontier
   conversion are local proofs. No Kurik code was copied or imported.
 
-### Focused validation still required
+### Focused validation passed on Lean 4.36.0
 
-The migration results below predate this module. This checkout lacks Lean
-4.36 and the matching caches. Only source and whitespace checks were possible.
-With the pinned dependencies available (including Tau Ceti's annulus file
-in a sparse checkout), agree any long build first, then run
+At `48688452`, the proof and test from `497e39b7` passed unchanged. The official
+Windows compiler (Lean commit `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`)
+ran with the pinned sources above. Mathlib's cache code selected 3,697 compiled
+dependencies for 48 direct imports. The focused run compiled 37 project modules
+and Tau Ceti's `Annulus.Basic` with `lean -j 2 -R … -o …` and an explicit
+`LEAN_PATH`, then ran `scripts/check_open_annulus_ends.lean`.
+
+The script applied both estimates to the identity on `1 < |z| < 2` assigned
+zero outside, without any supplied marks. All 19 axiom reports listed only
+`propext`, `Classical.choice` and `Quot.sound`. They cover the four new
+public declarations, the two Tau Ceti facts, key Mathlib inputs, the inverse,
+the existing joining and loop theorems, and the example.
+
+On this Windows checkout the ignored `.ci/ends436/` directory holds the
+isolated toolchain, packages, `validation.json`, `logs/` and resumable
+`verify.py`. Run that script with Python 3 to recheck changed modules and
+the example. It leaves the earlier Lean 4.28 setup intact.
+
+On another machine with the pinned dependencies, including the Tau Ceti
+annulus file, the equivalent Lake commands are
 
 ```sh
 lake build Mlc.Foundations.FQcOpenAnnulusEnds
 lake env lean scripts/check_open_annulus_ends.lean
 ```
 
-The script tests the identity inside `1 < |z| < 2` assigned zero outside,
-applying both estimates without supplying any mark data. It prints axioms
-for the two Tau Ceti results, key Mathlib facts, all four public declarations,
-the imported consumers, inverse and example. Check for errors and for axioms
-outside `propext`, `Classical.choice`, `Quot.sound`. Neither command has run
-in this pass. After validation, the reverse joining inequality for general
-open charts, actual dynamical charts and the five obligations remain open.
+These Lake commands and full integration were not run here.
+
+## Open-chart joining and loop duality
+
+`Mlc/Foundations/FQcOpenAnnulusDuality.lean` proves
+`MLC.Foundations.Qc.le_extLength_joinFamily_openRoundAnnulus` and
+`MLC.Foundations.Qc.extLength_joinFamily_eq_extWidth_openRoundAnnulus`.
+For `0 < r < R`, bounded open O, nonempty compact K inside O and a holomorphic
+bijection from `openRoundAnnulus r R` onto `O \ K`, the actual families satisfy
+
+```lean
+extLength volume (joinFamilyMeasures (closure O \ interior K) (frontier K) (frontier O)) =
+  extWidth volume (loopFamily (O \ K) K O)
+```
+
+Both quantities equal `ENNReal.ofReal (Real.log (R / r) / (2 * Real.pi))`
+by the exact loop formula above. The reverse bound uses the same hypotheses.
+No boundary extension, prescribed end correspondence or connectedness of K is required.
+
+### Proof
+
+1. Construct the holomorphic inverse g and apply the automatic end theorem.
+   Convert the marks using `mapsRingEnd_pair_frontier_iff` and reverse them
+   with `MapsRingEnd.symm`. For every `r < s < R`, `separates_circle` and
+   `Separates.image_openRing` give a separating image circle.
+2. A joining trace meets that circle. Restrict the curve to the interval
+   between its two marked points, traversing it in whichever direction is
+   needed. The points can occur anywhere on the curve. Thus `log ‖g z‖` on
+   the trace intersected with the open ring covers `(log r, log R)`.
+3. Use `hausdorffMeasure_image_le_lintegral` on that measurable intersection.
+   The chain rule and `norm_fderiv_logNorm_le` bound the derivative norm by
+   `‖g z‖⁻¹ * ‖deriv g z‖`. The length is at least `log (R / r)`. The discarded
+   boundary part can have positive length, and nonnegativity suffices.
+4. The existing `exists_pullback_weight` in `FQcOpenAnnulusBound` is now public.
+   Apply it to g and the round metric. The pullback agrees pointwise in the
+   open ring and its area is at most `2π log (R / r)` by the sharp multiplicity-one
+   estimate. Monotonicity of extended nonnegative division gives the lower
+   bound without assuming positive pullback area. Combine it with
+   `openRoundAnnulus_join_le_and_loop_eq`.
+
+### Search and checks
+
+The pinned Tau Ceti tree and its `Conformal/LengthArea`, `ClosedAnnulus` and
+Green curve-area annulus files cover circle estimates, compactness and winding.
+Kurik's pinned `MLC/Funnel.lean` treats cylinders and level separation.
+Searches of Mathlib, Tau Ceti and GitHub Lean sources for extremal length,
+annulus metrics, joining measures and marked ends found no matching open-chart
+comparison. The local closed-chart proof in `FQcAnnulusComparison` requires
+a chart on a neighbourhood of the closed ring. Its proof cannot be applied
+directly here. The open-ring separation, Hausdorff estimate and round metric
+lemmas above suffice.
+
+The focused Lean 4.36 run covered 39 modules including the new module, with
+unchanged dependencies reused. The end checks passed again. The new script
+checked both equality and the exact value for the identity and `2 / z` on
+`1 < |z| < 2`, each assigned zero elsewhere. All 19 end reports and all 10
+duality reports used only `propext`, `Classical.choice` and `Quot.sound`.
+The local runner is `.ci/ends436/dualverify.py`. Equivalent commands on a
+prepared Lake checkout are
+
+```sh
+lake build Mlc.Foundations.FQcOpenAnnulusDuality
+lake env lean scripts/check_open_annulus_ends.lean
+lake env lean scripts/check_open_annulus_duality.lean
+```
+
+Full integration remains deferred. The next comparison to investigate is
+`extWidth_loopFamily_le_of_fibre_bound` for rings given only open charts.
+Its existing proof also uses control of the map between the rings on the
+closed source and its marks. Separate those assumptions from the chart
+assumptions. No chart existence or dynamical instance follows from duality.
 
 ## Validation and stop rules
 

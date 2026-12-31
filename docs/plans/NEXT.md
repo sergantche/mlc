@@ -5,14 +5,16 @@ This independent fork continues Dudko's Problem 4.4, as requested by its owner o
 
 * **Current plan:** [`problem44_continuation.md`](problem44_continuation.md).
 * **Branch:** `problem44/lean436-integration`, based on upstream `f2fe7b0d`.
-* The targeted Lean 4.36 migration checks passed on the baseline.
-  The new `FQcOpenAnnulusEnds.lean` supplies automatic end correspondence
-  and both applications in source. Its Lean checks and axiom audit are pending.
-* **Next step** — On a prepared Lean 4.36 checkout, follow the focused commands
-  in the plan for `Mlc.Foundations.FQcOpenAnnulusEnds` and
-  `scripts/check_open_annulus_ends.lean`. The current checkout lacks those
-  caches. Discuss any long build first. After validation the reverse joining
-  inequality and the actual dynamical applications remain open.
+* The focused Lean 4.36 checks passed for automatic end correspondence,
+  the reverse joining inequality and open-chart joining/loop duality.
+  The 39-module check and both example scripts passed. All 29 axiom
+  reports used only the three standard axioms.
+* **Next step** — Investigate how to apply the new duality to the bounded
+  fibre comparison in `FQcAnnulusComparison.lean`. Distinguish assumptions
+  about the open charts from boundary control of the map between rings.
+  The required dynamical charts and maps still need construction.
+* This checkout keeps the isolated Lean 4.36 compiler, focused cache, logs
+  and resumable `dualverify.py` under `.ci/ends436/`. These files are ignored.
 * **Reuse:** the exact pins and selected source results are recorded in the plan.
   The migration machine kept its checked artifacts and resumable runner in
   `.ci/problem44-lean436-migration/`. Do not delete that directory or run `make clean`

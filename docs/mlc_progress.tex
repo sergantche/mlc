@@ -218,11 +218,20 @@ Four further gaps lie behind the table.
 \end{itemize}
 
 \paragraph{Independent fork milestone, 31 December 2026.}
-The draft in \texttt{FQcOpenAnnulusEnds.lean} derives correspondence of the two
+The proof in \texttt{FQcOpenAnnulusEnds.lean} derives correspondence of the two
 ends from a homeomorphism of an open round annulus onto \(O\setminus K\), with
 \(O\) bounded and open and \(K\subseteq O\) nonempty and compact. It applies
 the correspondence to the joining bound and the loop width for a holomorphic
-bijection. Lean validation is pending. R236 and VT remain open.
+bijection. The focused Lean 4.36 checks passed, including the example and
+19 axiom reports.
+
+\paragraph{Open annular charts.}
+For the same geometry, \texttt{FQcOpenAnnulusDuality.lean} proves the reverse
+joining inequality. Every joining trace meets every intermediate image circle,
+so the logarithm of the inverse radius covers \((\log r,\log R)\) in the open ring.
+The extremal length of the marked joining family and the separating loop width both equal
+\(\log(R/r)/(2\pi)\). Focused checks passed for both end orders and ten further
+axiom reports. The dynamical applications, R236 and VT remain open.
 
 \paragraph{Toward a boundary closure of Lemma~T: the tip \(c=-2\).}
 Lemma~T at one parameter is the local connectivity of \(M\) there (question Q31), so a closure on a
