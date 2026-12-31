@@ -160,6 +160,10 @@ import Mlc.Foundations.FQcOpenAnnulusEnds
 import Mlc.Foundations.FQcOpenAnnulusDuality
 import Mlc.Foundations.FQcOpenAnnulusComparison
 import Mlc.Foundations.FQcPhaseNest
+import Mlc.Foundations.FQcPhaseWake
+import Mlc.Foundations.FQcPhaseSelection
+import Mlc.Foundations.FQcLevelCuts
+import Mlc.Foundations.FQcPhaseCuts
 import Mlc.Foundations.FQcGrotzsch
 import Mlc.Foundations.FQcAnnulus
 import Mlc.Foundations.FQcBeltrami
@@ -224,6 +228,7 @@ import Mlc.Foundations.FDynSideStable
 import Mlc.Foundations.FDynSectorJoin
 import Mlc.Foundations.FDynAngleMatch
 import Mlc.Foundations.FDynSideClopen
+import Mlc.Foundations.FDynPunctured
 import Mlc.Foundations.FDynWakeConnected
 import Mlc.Foundations.FDynWakeRays
 import Mlc.Foundations.FDynWakeClopen

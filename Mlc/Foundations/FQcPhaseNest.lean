@@ -119,16 +119,21 @@ theorem decreases (k : ℕ) : D.radius (k+1) < D.radius k := by
   refine lt_of_mul_lt_mul_left (lt_of_le_of_lt ?_ h) (sub_pos.mpr (D.slope_gt k)).le
   exact mul_le_mul_of_nonneg_right (by linarith only [he]) (D.pos _).le
 
-theorem next_in_inner (k : ℕ) : closure (D.domain (k+1)) ⊆
+/-- The scale inequality controls even the entire next closed parameter disk.
+This allows us to enlarge a pullback to improve its relative connectivity. -/
+theorem next_ball_in_inner (k : ℕ) : closedBall c (D.radius (k+1)) ⊆
     pullback c (D.time k) (D.radius k) (closedBall (phase (D.time k) c) (D.inner k)) := by
-  intro z hz
-  have hz' : z ∈ closedBall c (D.radius (k+1)) :=
-    closure_minimal (inter_subset_left.trans ball_subset_closedBall) isClosed_closedBall hz
+  intro z hz'
   have hball := closedBall_subset_ball (D.decreases k) hz'
   refine ⟨hball, mem_closedBall.mpr ?_⟩
   refine (dist_upper _ (ball_subset_closedBall hball) (mem_closedBall_self (D.pos k).le)).trans ?_
   exact (mul_le_mul_of_nonneg_left (mem_closedBall.mp hz')
     (add_nonneg (norm_nonneg _) (error_nonneg c (D.pos k).le _))).trans (D.step k)
+
+theorem next_in_inner (k : ℕ) : closure (D.domain (k+1)) ⊆
+    pullback c (D.time k) (D.radius k) (closedBall (phase (D.time k) c) (D.inner k)) :=
+  (closure_minimal (inter_subset_left.trans ball_subset_closedBall) isClosed_closedBall).trans
+    (D.next_ball_in_inner k)
 
 theorem strict_nesting (k : ℕ) : closure (D.domain (k+1)) ⊆ D.domain k :=
   fun _ hz => ⟨(D.next_in_inner k hz).1, closedBall_subset_ball (D.gap k) (D.next_in_inner k hz).2⟩
@@ -189,18 +194,27 @@ theorem le_width (hS : ∀ k, IsConnected (D.domain k ∩ S)) (k : ℕ) :
   round_le_piece (D.pos k) (D.slope_gt k) (D.inner_pos k) (D.gap k) (D.cover k)
     (D.next_in_inner k)
 
-/-- Comparison in the direction of VirtualComparison for a charted level.
-Only a numerical comparison of the phase and chart radii remains here. -/
-theorem chart_le_width (hS : ∀ k, IsConnected (D.domain k ∩ S)) (k : ℕ)
+/-- Any upper bound on the round phase modulus controls the width of a
+level whose chart has no larger radius ratio. -/
+theorem chart_le_of_bound (k : ℕ) {w : ℝ≥0∞}
+    (hw : ENNReal.ofReal (Real.log (D.outer k / D.inner k) / (2 * Real.pi)) ≤ w)
     {K O : Set ℂ} (T : Qc.OpenRoundAnnulusChart K O)
     (hsize : T.R / T.r ≤ D.outer k / D.inner k) :
-    extWidth volume (loopFamily (O \ K) K O) ≤ extWidth volume ((D.nest hS).loops k) := by
+    extWidth volume (loopFamily (O \ K) K O) ≤ w := by
   rw [(Qc.openRoundAnnulus_join_le_and_loop_eq T.inner_pos T.inner_lt_outer
     T.compact_inner T.nonempty_inner T.isOpen_outer T.bounded_outer T.inner_subset_outer
     T.holomorphic T.injOn T.image_ring).2]
   exact le_trans (ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right
     (Real.log_le_log (div_pos (T.inner_pos.trans T.inner_lt_outer) T.inner_pos) hsize)
-    (mul_pos (by norm_num) Real.pi_pos).le)) (D.le_width hS k)
+    (mul_pos (by norm_num) Real.pi_pos).le)) hw
+
+/-- Comparison in the direction of VirtualComparison for a charted level.
+Only a numerical comparison of the phase and chart radii remains here. -/
+theorem chart_le_width (hS : ∀ k, IsConnected (D.domain k ∩ S)) (k : ℕ)
+    {K O : Set ℂ} (T : Qc.OpenRoundAnnulusChart K O)
+    (hsize : T.R / T.r ≤ D.outer k / D.inner k) :
+    extWidth volume (loopFamily (O \ K) K O) ≤ extWidth volume ((D.nest hS).loops k) :=
+  D.chart_le_of_bound k (D.le_width hS k) T hsize
 
 end Scales
 
@@ -224,6 +238,63 @@ private theorem small_error (c : ℂ) (n : ℕ) (h : slope c n ≠ 0) :
   obtain ⟨δ, hd, hs⟩ := Metric.isOpen_iff.mp ho 0 h0
   exact ⟨δ, hd, fun r hr hr' => hs (by simpa [mem_ball, Real.dist_eq, abs_of_pos hr] using hr')⟩
 
+/-- Choose the univalence radius r independently of the smaller radius d
+that determines the phase image. The latter can be chosen after inspecting
+the cuts outside the former. The next step is controlled by d. -/
+theorem exists_scales_within (time : ℕ → ℕ) (hne : ∀ k, slope c (time k) ≠ 0)
+    (q : ℕ → ℝ) (hq : ∀ k, 1 < q k) (p : ℕ → ℝ → ℝ → Prop)
+    (hp : ∀ k, ∀ ε : ℝ, 0 < ε → ∃ r d : ℝ, 0 < r ∧ r < ε ∧ 0 < d ∧ d ≤ r ∧ p k r d) :
+    ∃ D : Scales c, D.time = time ∧ ∀ k, D.outer k / D.inner k = q k ∧
+      ∃ d : ℝ, 0 < d ∧ p k (D.radius k) d ∧ D.outer k = ‖slope c (time k)‖ * d / 4 ∧
+        error c (D.radius k) (time k) < ‖slope c (time k)‖ / 2 := by
+  have hpos (k : ℕ) := norm_pos_iff.mpr (hne k)
+  have hq0 (k : ℕ) := zero_lt_one.trans (hq k)
+  have chooseRadius (k : ℕ) (ε : ℝ) : ∃ v : ℝ × ℝ, 0 < ε →
+      0 < v.1 ∧ v.1 < ε ∧ 0 < v.2 ∧ v.2 ≤ v.1 ∧ p k v.1 v.2 ∧
+        error c v.1 (time k) < ‖slope c (time k)‖ / 2 := by
+    by_cases hε : 0 < ε
+    · obtain ⟨δ, hd, hs⟩ := small_error c _ (hne k)
+      obtain ⟨r, d, hr, hlt, hd', hdr, hpr⟩ := hp k _ (lt_min_iff.mpr ⟨hε, hd⟩)
+      exact ⟨(r, d), fun _ => ⟨hr, (lt_min_iff.mp hlt).1, hd', hdr, hpr,
+        hs r hr (lt_min_iff.mp hlt).2⟩⟩
+    · exact ⟨(0, 0), fun h => (hε h).elim⟩
+  choose pick hPick using chooseRadius
+  let v : ℕ → ℝ × ℝ := Nat.rec (pick 0 1) fun k x => pick (k+1) (x.2 / (8 * q k))
+  let r (k : ℕ) := (v k).1
+  let d (k : ℕ) := (v k).2
+  have hd (k : ℕ) : 0 < d k := by
+    induction k with
+    | zero => exact (hPick 0 1 zero_lt_one).2.2.1
+    | succ k ih =>
+      exact (hPick (k+1) (d k / (8 * q k)) (div_pos ih (mul_pos (by norm_num) (hq0 k)))).2.2.1
+  have step (k : ℕ) := hPick (k+1) (d k / (8 * q k))
+    (div_pos (hd k) (mul_pos (by norm_num) (hq0 k)))
+  have good (k : ℕ) : d k ≤ r k ∧ p k (r k) (d k) ∧
+      error c (r k) (time k) < ‖slope c (time k)‖ / 2 := by
+    cases k with
+    | zero => exact (hPick 0 1 zero_lt_one).2.2.2
+    | succ k => exact (step k).2.2.2
+  have hr (k : ℕ) : 0 < r k := (hd k).trans_le (good k).1
+  let b (k : ℕ) := ‖slope c (time k)‖ * d k / 4
+  have hb (k : ℕ) : 0 < b k := div_pos (mul_pos (hpos k) (hd k)) (by norm_num)
+  refine ⟨⟨time, r, fun k => b k / q k, b, hr, fun k => div_pos (hb k) (hq0 k),
+    fun k => div_lt_self (hb k) (hq k), ?_, ?_⟩, rfl, ?_⟩
+  · intro k
+    unfold b
+    have hm := mul_le_mul_of_nonneg_left (good k).1 (hpos k).le
+    nlinarith only [hm, mul_lt_mul_of_pos_right (good k).2.2 (hr k), mul_pos (hpos k) (hr k)]
+  · intro k
+    have hs : r (k+1) < d k / (8 * q k) := (step k).2.1
+    calc
+      _ ≤ 2 * ‖slope c (time k)‖ * (d k / (8 * q k)) :=
+        mul_le_mul (by linarith only [(good k).2.2, hpos k]) hs.le (hr (k+1)).le
+          (mul_nonneg (by norm_num) (hpos k).le)
+      _ = b k / q k := by unfold b; ring
+  · intro k
+    refine ⟨?_, d k, hd k, (good k).2.1, rfl, (good k).2.2⟩
+    change b k / (b k / q k) = q k
+    rw [div_div_eq_mul_div, mul_comm, mul_div_cancel_right₀ _ (hb k).ne']
+
 /-- Match prescribed radius ratios at noncritical parameter times. The predicate
 p lets the caller retain any extra condition available at arbitrarily small
 radii, for example relative connectivity. Taking p to be True constructs the
@@ -234,46 +305,13 @@ theorem exists_scales (time : ℕ → ℕ) (hne : ∀ k, slope c (time k) ≠ 0)
     ∃ D : Scales c, D.time = time ∧
       ∀ k, p k (D.radius k) ∧ D.outer k = ‖slope c (time k)‖ * D.radius k / 4 ∧
         D.outer k / D.inner k = q k := by
-  have hpos (k : ℕ) := norm_pos_iff.mpr (hne k)
-  have hq0 (k : ℕ) := zero_lt_one.trans (hq k)
-  have chooseRadius (k : ℕ) (ε : ℝ) : ∃ r : ℝ, 0 < ε →
-      0 < r ∧ r < ε ∧ p k r ∧ error c r (time k) < ‖slope c (time k)‖ / 2 := by
-    by_cases hε : 0 < ε
-    · obtain ⟨δ, hd, hs⟩ := small_error c _ (hne k)
-      obtain ⟨r, hr, hlt, hpr⟩ := hp k _ (lt_min_iff.mpr ⟨hε, hd⟩)
-      exact ⟨r, fun _ => ⟨hr, (lt_min_iff.mp hlt).1, hpr, hs r hr (lt_min_iff.mp hlt).2⟩⟩
-    · exact ⟨0, fun h => (hε h).elim⟩
-  choose pick hPick using chooseRadius
-  let r : ℕ → ℝ := Nat.rec (pick 0 1) fun k x => pick (k+1) (x / (8 * q k))
-  have hr (k : ℕ) : 0 < r k := by
-    induction k with
-    | zero => exact (hPick 0 1 zero_lt_one).1
-    | succ k ih =>
-      exact (hPick (k+1) (r k / (8 * q k)) (div_pos ih (mul_pos (by norm_num) (hq0 k)))).1
-  have good (k : ℕ) : p k (r k) ∧ error c (r k) (time k) < ‖slope c (time k)‖ / 2 := by
-    cases k with
-    | zero => exact (hPick 0 1 zero_lt_one).2.2
-    | succ k =>
-      exact (hPick (k+1) (r k / (8 * q k)) (div_pos (hr k) (mul_pos (by norm_num) (hq0 k)))).2.2
-  let b (k : ℕ) := ‖slope c (time k)‖ * r k / 4
-  have hb (k : ℕ) : 0 < b k := div_pos (mul_pos (hpos k) (hr k)) (by norm_num)
-  refine ⟨⟨time, r, fun k => b k / q k, b, hr, fun k => div_pos (hb k) (hq0 k),
-    fun k => div_lt_self (hb k) (hq k), ?_, ?_⟩, rfl, ?_⟩
-  · intro k
-    unfold b
-    nlinarith only [mul_lt_mul_of_pos_right (good k).2 (hr k), mul_pos (hpos k) (hr k)]
-  · intro k
-    have hs : r (k+1) < r k / (8 * q k) :=
-      (hPick (k+1) (r k / (8 * q k)) (div_pos (hr k) (mul_pos (by norm_num) (hq0 k)))).2.1
-    calc
-      _ ≤ 2 * ‖slope c (time k)‖ * (r k / (8 * q k)) :=
-        mul_le_mul (by linarith only [(good k).2, hpos k]) hs.le (hr (k+1)).le
-          (mul_nonneg (by norm_num) (hpos k).le)
-      _ = b k / q k := by unfold b; ring
-  · intro k
-    refine ⟨(good k).1, rfl, ?_⟩
-    change b k / (b k / q k) = q k
-    rw [div_div_eq_mul_div, mul_comm, mul_div_cancel_right₀ _ (hb k).ne']
+  obtain ⟨D, ht, hs⟩ := exists_scales_within time hne q hq (fun k r d => p k r ∧ d = r)
+    (fun k ε hε => by
+      obtain ⟨r, hr, hlt, hpr⟩ := hp k ε hε
+      exact ⟨r, r, hr, hlt, hr, le_rfl, hpr, rfl⟩)
+  refine ⟨D, ht, fun k => ?_⟩
+  obtain ⟨hq', d, _, ⟨hpr, rfl⟩, hb, _⟩ := hs k
+  exact ⟨hpr, hb, hq'⟩
 
 /-- Given level charts and noncritical times, arbitrarily small relatively
 connected critical-orbit pieces suffice. The conclusion uses the actual

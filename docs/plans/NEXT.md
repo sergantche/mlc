@@ -5,22 +5,22 @@ This independent fork continues Dudko's Problem 4.4, as requested by its owner o
 
 * **Current plan:** [`problem44_continuation.md`](problem44_continuation.md).
 * **Branch:** `problem44/lean436-integration`, based on upstream `f2fe7b0d`.
-* `FFormPhaseDisk.lean` and `FQcPhaseNest.lean` give explicit univalent
-  parameter disks, strictly nested pullback domains and a degree-one
-  annular branch at every certified level. The test at c = −2 constructs
-  a nest in the plane with a uniform positive width bound at all depths.
-  See the plan for the precise limits of this example.
-* **Next step** — Identify actual virtual times and parameter pieces
-  with connected intersections with the Mandelbrot set. Investigate
-  which parapuzzle or wake results could establish that connectivity
-  at the selected scales without assuming shrinking or local connectivity.
-  Check compatibility with the scale inequalities in `PhaseDisk.Scales`
-  and with the actual virtual level charts. The arbitrarily small radius
-  hypothesis in `exists_comparison_nest` is already strong enough for
-  local connectivity, so it cannot be taken for granted.
-* The isolated Lean 4.36 compiler, cache, logs and local runners
-  `dualverify.py`, `compareverify.py` and `phaseverify.py` are in the
-  ignored directory `.ci/ends436/`.
+* The one-point cut criterion fails at 1/4. The new level-set method
+  allows cuts through the interior. `FQcLevelCuts` proves connectivity
+  for finite families and `FQcPhaseCuts` gives the comparison with
+  constant one. The cusp application has passed a conditional check.
+  See the tracked plan for the exact hypotheses and validation limits.
+* **Next step** — In a prepared environment check the research modules
+  and cusp example against their real imports. Identify actual cycle
+  multiplier disks with continuous coordinates on M, local constancy
+  away from each disk and at most one point of contact between distinct
+  disks. Use `CompatibleLevels.of_touching_disks`. Determine which
+  coordinates or additional ray pairs can distinguish parameters
+  remaining in the same attached limb. Do not assume trivial fibres,
+  shrinking or local connectivity at a general virtual centre.
+* The isolated Lean 4.36 compiler, cache and logs are in the ignored
+  directory `.ci/ends436/`. The latest local runners are `clipverify.py`,
+  `selectverify.py` and `chordinputs.py`.
 * **Reuse:** the exact pins and selected source results are recorded in the plan.
   The migration machine kept its checked artifacts and resumable runner in
   `.ci/problem44-lean436-migration/`. Do not delete that directory or run `make clean`
@@ -33,6 +33,7 @@ This independent fork continues Dudko's Problem 4.4, as requested by its owner o
   dynamical obligations is closed. Node states, verdicts and coverage are unchanged.
 * The owner authorized committing and pushing the end-correspondence work
   to this branch in the fork. The later duality work was committed locally as
-  `e9858aa6`. PRs and external messages remain out of scope.
+  `e9858aa6` and the parameter disk work as `a57149f8`.
+  PRs and external messages remain out of scope.
 * **Upstream warning:** `MLC.yoccoz_theorem` in `Yoccoz/` is vacuous
   (`WT1.not_nonRenormalizable`). Do not use it.

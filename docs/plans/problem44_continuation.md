@@ -508,6 +508,342 @@ estimates. An argument using local connectivity or shrinking as an input
 would not establish that direction. The faithful virtual tower and its
 level charts still have to be supplied. R236 and VT remain open.
 
+## Opening the pieces left by finitely many cuts
+
+The parameter disk work through `a57149f8` bounds the modulus for a
+particular pullback. The new argument allows larger open pieces. This
+matters because the pullback can have disconnected intersection with
+the ambient compact connected set S.
+
+### Checked finite-scale argument
+
+In `FQcPhaseWake.lean`, let A and B be open with c ∈ A ∩ S and A ⊆ B.
+`SeparatingCuts S A B` asks for each x ∈ S outside B to lie in an open
+set L disjoint from A ∩ S, with frontier L ∩ S contained in a singleton
+{y}. If y ∈ B ∩ S, require one open neighbourhood V of y inside B with
+V ∩ S connected.
+
+* `SeparatingCuts.exists_open_between` takes a finite subcover of S outside
+  B. Deleting the chosen sets leaves a connected core in B containing
+  A ∩ S. Away from the finitely many frontiers it is relatively open.
+  At a remaining contact point attach the specified V. The union of the
+  resulting neighbourhoods with A is open, lies in B and meets S in a
+  connected set.
+* For `D : Scales c`, use A = D.domain k
+  and B = ball c (D.radius k). The estimate `Scales.domain_subset_ball`
+  bounds A by the disk of radius b_k/(|A_k| − e_k), where A_k denotes
+  the parameter derivative. `Scales.next_ball_in_inner` controls the
+  entire next closed parameter disk. Thus every permitted enlargement
+  contains the closure of the next piece. `Scales.width_between` uses
+  loop family inclusion to preserve the bound log(b_k/a_k)/(2π).
+* `Scales.exists_nest_of_cuts` constructs one `ConnectedNest S c` with
+  all these properties. `Scales.comparison_of_cuts` gives the level
+  loop width ≤ the corresponding nest loop width when supplied with
+  open charts of ratios R_k/r_k ≤ b_k/a_k.
+* There is an obstruction to this method.
+  `SeparatingCuts.subset_of_punctured_preconnected` proves that any
+  preconnected T ⊆ S remaining preconnected after deletion of any
+  one point and meeting A in at least two points must be contained
+  in B. A continuum violating this test rules out the proposed cuts
+  at that scale. Other ways to produce connected pieces remain possible.
+
+### Sources and dynamical gap
+
+The pinned Tau Ceti index for wakes, crosscuts and prime ends, Mathlib
+connectedness and compactness sources, and GitHub Lean searches for finite
+frontier cuts and parapuzzle connectivity yielded no direct theorem.
+Reused Mathlib's finite subcover and connected union lemmas. Moved
+`isPreconnected_diff_of_frontier` and `isPreconnected_diff_biUnion`
+unchanged from `PlaneRegions` to `PlaneCuts`, retaining the namespace.
+`HalfLimb` gives a closed side, `TipOpen` treats specific estimates,
+and `OpenBasis` needs small connected sets at the centre. The singleton
+intersection input in `YoccozTheorem` would require separate proof.
+
+The pending specialization in `Mlc/Research/PhaseWakeComparison.lean`
+uses `MLC.Quadratic.isOpen_wake`,
+`frontier_wake_inter_mandelbrot` and `GoodParam.exists_open_connected`.
+`D.WakeSeparation` asks for two parameter rays landing at a common y
+whose wake contains x and avoids D.domain k ∩ M, for every k and
+x ∈ M outside the parameter disk. It requires `GoodParam y` only for
+roots in the disk. It does not ask for `GoodParam c`. The proposed
+`Scales.comparison_of_wakes` takes c ∈ M, these wakes, a level tower
+and compatible charts to obtain the comparison with constant one.
+
+The next section tests the strength of this input and gives a
+comparison using the level widths directly.
+
+### Focused validation
+
+The isolated Lean 4.36 runner `wakeverify.py` checked the generic
+dependency graph with unchanged artifacts reused. All 45 reports from
+`check_phase_nest.lean` used only `propext`, `Classical.choice` and
+`Quot.sound`. At c = −2, `real_slice_nest` proves strict nesting and
+divergent moduli on the real interval [−2, 0] using half-plane cuts.
+In `disconnected_trace` deleting the sphere of radius 1/4 from the open
+unit disk about −2 disconnects the intersection with that interval.
+The construction gives an open enlargement inside the disk of radius
+3/2 with connected intersection. Both tests use the interval as S.
+
+Reproduction in a prepared checkout for the generic result
+
+```sh
+lake build Mlc.Foundations.FQcPhaseWake
+lake env lean scripts/check_phase_nest.lean
+```
+
+## Choosing scales and testing the virtual hypothesis
+
+The current class label and bounded virtual widths **do not imply**
+the required one-point cuts. This is an obstruction to that method.
+A genuine virtual parameter might have additional properties which
+exclude the example.
+
+### The obstruction at the cusp
+
+`SeparatingCuts.subset_of_open` shows that if c belongs to the closure
+of an open connected U ⊆ S, any cut system protecting an open A around
+c must keep all of U inside B. In fact A ∩ U is nonempty and open, and
+deleting a single point from U preserves preconnectedness. The three
+puncture lemmas moved unchanged from `FDynWakeConnected` to
+`FDynPunctured` so the argument can be checked without importing ray
+dynamics.
+
+At c = 1/4 use U = ball 0 (1/4) inside the actual Mandelbrot set M.
+When the outer parameter radius is at most 1/4, the point 0 is outside
+that disk. `not_separatingCuts_quarter` rules out cuts at that scale.
+`no_cuts_quarter` in `PhaseWakeObstruction` (namespace
+`MLC.Foundations.Form.PhaseDisk`) obtains such a scale from any uniform
+ratio q > 1. In `formal_virtual_without_cuts` the test dictionary assigns
+`virtualNearNeutral` everywhere and has a constant virtual tower of
+width one realized by `WidthTower.toLevelTower`. The existing cusp
+membership and frontier theorems give all the parameter premises of
+`VirtualComparison`. No choice of orbit times and scales can furnish
+the one-point cuts at the corresponding ratios.
+
+`Geometry.IsVirtual` in `Problem44` only tests `cls`. The specification
+fields in `CaseTree` and `WDY.FaithfulDictionary` leave this example's
+virtual class unconstrained. The test does not identify 1/4 with a
+dynamically defined virtual chain. It also gives no counterexample to
+VT or to the comparison itself. For example, `Cusp.lean` proves
+`exists_open_connected_quarter` by a different method.
+
+### What suffices for the comparison
+
+In `FQcPhaseSelection`, `SmallSeparations S c P` asks for arbitrarily
+small positive r such that each x ∈ S outside ball c r has an allowed
+open L containing x with c outside the closure of L ∩ S. P r L can
+include a condition on the landing point. No uniform distance from c
+or phase disk is given.
+
+* `SmallSeparations.common_gap` covers the compact exterior by finitely
+  many such L. The union of the closures of their traces misses c, giving
+  a protected ball of radius 0 < d ≤ r.
+* `exists_scales_within` in `FQcPhaseNest` uses r for univalence and
+  sets b = |slope| d/4. The error is less than |slope|/2, so the entire
+  pullback is inside the protected ball by `domain_subset_ball`. The
+  next radius is less than d/(8q). The old `exists_scales` takes d = r.
+* `SmallSeparations.select` permits prescribed times with nonzero
+  parameter derivative and any ratios q_k > 1. If no times are prescribed,
+  `exists_regular_times` picks one of 2k and 2k+1 since a zero derivative
+  is followed by one. These need not be dynamical return times.
+* For positive w_k ≤ B, `smallSeparations_iff_scales` gives an exact
+  equivalence for ratios at least exp(2π/w_k). Indeed `radius_step`
+  implies exp(2π/B) r_(k+1) < r_k, so the radii tend to zero. The protected
+  domains are open at c and supply the relative gaps in the converse.
+* The forward comparison `SmallSeparations.comparison` needs only
+  positivity of w_k, compact connected S, c ∈ S and the implication from
+  allowed cuts to `SeparatingCuts`. It constructs one strictly nested
+  `ConnectedNest` with (ofReal w_k)⁻¹ ≤ extWidth volume (N.loops k).
+  For the given tower this left side is exactly `L.modulus k` by
+  `LevelTower.modulus_eq`. No geometry or map between individual
+  virtual rings is inferred from that identity.
+
+The application in `PhaseWakeComparison` uses `LandingCut c r` for
+landing ray pairs with `GoodParam` required at roots in ball c r.
+`smallSeparations_iff_wakeSeparation` relates the test to the earlier
+`WakeSeparation`. `virtualComparison_of_smallSeparations` takes the
+separation hypothesis at virtual boundary parameters and recovers the
+actual level tower via `vtower_eq`. The comparison constant is one.
+A sufficient stronger input in the test script is a pair for every
+x ≠ c in M with x in the wake, c outside, root distinct from c and
+a repelling periodic dynamical landing tail at the root for one ray.
+`goodParam_of_tail` then applies. `PairPull.root_good` needs its specific
+pullback and tail data. Neither statement constructs the required pairs.
+
+### Search, checks and next question
+
+The pinned Tau Ceti index, Mathlib connectedness, convexity and geometric
+limit sources, and GitHub Lean searches for parameter wake separation,
+punctured connected regions and quadratic parameter derivatives yielded
+no matching selection theorem. The proof uses Mathlib's compact finite
+subcover and geometric limit. The relevant local results are in
+`FDynWakeConnected`, `PlaneCuts`, `MandelbrotCompact`, `WDYExamples`,
+`RoundTower`, `PrimitiveNhd` and `LevelTower`. `RayNestOpen` and
+`TipOpen` use specific landing and approximation hypotheses.
+`Wave/WT1Cut` allows more general separation lines including arcs
+through components of the interior, but requires connected traces of
+the finite cut pieces. `WVTLocalConn` explains the strength of assuming
+open local connectivity at the centre.
+
+* The isolated Lean 4.36 runner `selectverify.py` checked the 47-module
+  dependency graph with cache reuse. All 63 reports in
+  `check_phase_nest.lean` passed, including the real-interval comparison
+  for every positive width sequence.
+* `cuspverify.py` checked the obstruction and its seven reports in
+  `CuspSlice.lean`, using the original definitions and proof bodies
+  selected from the sources above with a smaller import set. This
+  includes the actual quarter-disk and cusp theorems, both dictionary
+  structures, the virtual predicate and the round realization.
+* `rayinputsverify.py` type-checked the wake and transfer proofs
+  conditionally in `WakeInputs.lean` using the original definition
+  of `VirtualComparison`. The ray results, root theorem, compactness
+  and connectedness were explicit inputs. Three conditional reports
+  passed. The test harness emitted linter warnings for its local class
+  parameter. It supplies no instance and does not validate the imports.
+* The focused axiom reports used only `propext`, `Classical.choice`
+  and `Quot.sound`. The isolated files and logs in `.ci/ends436/` are
+  local. The broad Mathlib, `GoodParameters` and `LevelTower` imports
+  are absent from this cache. Both research modules with their normal
+  imports, the 17 integration reports including `formalVirtual_faithful`,
+  `FDynWakeConnected`, `PlaneRegions` and the aggregate remain unchecked.
+
+Reproduction commands for a prepared checkout, with prior discussion
+if a long build is required
+
+```sh
+lake build Mlc.Foundations.FQcPhaseSelection
+lake env lean scripts/check_phase_nest.lean
+lake build Mlc.Research.PhaseWakeObstruction Mlc.Research.PhaseWakeComparison Mlc.Research.PrimitiveNhd
+lake env lean scripts/check_phase_cusp.lean
+lake env lean scripts/check_phase_wake_comparison.lean
+```
+
+## Level sets crossing an interior component
+
+The obstruction at 1/4 applies to one-point attachments. A chord of the
+multiplier disk can cross the interior. In the new proof the cuts are
+relative to S. The argument only uses frontiers in the subspace
+and requires no extension of a coordinate to the plane.
+
+### Finite intersections
+
+`FQcLevelCuts.lean` works in an arbitrary topological space X.
+
+* `preconnected_sdiff_of_trace` takes a closed preconnected Y, an open
+  L and a preconnected C with frontier L ∩ Y ⊆ C ⊆ Y ∖ L. Then Y ∖ L
+  is preconnected. In a closed separation of the remainder, C must lie
+  on one side. Adjoining the closure of L to that side would separate Y.
+* For continuous real functions hᵢ, `CompatibleLevels` requires such a
+  C for the next sublevel cut after any finite set of retained closed
+  inequalities. `closed_sides` proves preconnectedness by induction.
+  For two points in a finite intersection of strict sides, replace each
+  threshold by the smaller of the two function values. The resulting
+  closed intersection contains both points and lies in the open one.
+  This proves `open_sides` without assuming connected neighbourhoods at
+  the endpoints or at any other point.
+* `of_disks` checks this condition using a continuous disk map for
+  each cut. Outside its disk the coordinate is locally constant. In
+  that disk its levels are convex and each previously retained side
+  is convex. Their intersection maps to a suitable C. Different cuts
+  may use different disks.
+* `eq_of_single_contact` shows that a continuous coordinate locally
+  constant off one disk is constant on any connected set meeting it
+  in at most one point. A fibre missing that contact is relatively
+  open and closed. Thus `of_touching_disks` only checks convexity in
+  a cut's own coordinates. Two cuts must use the same disk map or
+  have images meeting in at most one point. No injectivity is required.
+
+Individual connected traces are insufficient. In the square [−1,1]²
+remove y > 0 and y < 1/2 − |x|. Both frontiers meet the square in
+connected graphs. What remains contains (−1,0) and (1,0) but no point
+with x = 0. `PhaseCutChecks.crossing_failure` verifies the example.
+The other tests compare arbitrary positive width sequences at 1 in
+the closed unit disk and exclude the one-point criterion there.
+
+### Comparison and cusp application
+
+For compact connected S in the plane, `CompatibleLevels.exists_piece`
+assumes each x ≠ c in S has some i with hᵢ(x) < 0 < hᵢ(c).
+Finitely many negative sides cover S outside the selected parameter
+disk. Intersect their positive sides and lift the relatively open trace
+to an open set in that disk. `comparison_at` chooses the protected
+radius inside this set using `exists_scales_within` and
+`Scales.domain_subset_gap`. The new `Scales.exists_nest_between`
+factors out the enlargement argument shared with the one-point method.
+At any prescribed noncritical times, for any positive widths wₖ, the
+result is a single strict nest with the kth actual loop width at least
+(ofReal wₖ)⁻¹. `comparison_of_disk` chooses regular times and uses
+parallel cuts when the real coordinate attains its strict maximum at c.
+
+`PhaseCuspComparison.lean` takes σ = cardioidMap. For −1 < a,
+`cardioid_cut_frontier` identifies the relative frontier of Re σ < a
+in M exactly with the image under z ↦ z/2 − z²/4 of the closed disk
+chord Re z = a. Local constancy excludes points off the closed cardioid.
+Approach each chord point, endpoints included, by moving toward −1
+in the multiplier disk. `interior_of_disk_multiplier` places the open
+chord in the interior of M using continuity of the inverse multiplier.
+These are cuts of M. No pair of exterior rays has been constructed.
+
+The existing no-limb theorem `cardioidMap_ne_one` and the inverse
+formula imply that Re σ has its strict maximum at c = 1/4.
+`comparison_at_quarter` gives for every L : LevelTower one
+N : ConnectedNest MandelbrotSet (1/4) with closure of piece k+1
+contained in piece k and L.modulus k ≤ extWidth volume (N.loops k)
+for all k. The test uses the same formal virtual tower for which
+the one-point cuts fail. No previously proved local connectivity
+statement at the cusp enters this argument.
+
+### Sources and validation
+
+The pinned Tau Ceti crosscut and locally constant function index,
+`Topology/LocallyConstant/Preconnected.lean`, Mathlib connectedness,
+convexity, frontier and compactness sources, and GitHub Lean searches
+for frontier removal and Mandelbrot separation lines yielded no direct
+theorem about surviving traces. The Tau Ceti local constancy result
+requires local constancy along the whole set. Mathlib's
+`IsPreconnected.subset_of_closure_inter_subset` handles an exceptional
+contact via the interior of a fibre. The local `PlaneCuts` applies to
+one-point contacts. `Wave/WT1Cut` assumes connectivity of finite cut
+pieces. The retraction argument in `Cusp` already gives connected
+preimages for a single retract. Here the finite intersection proof
+allows several disks. The cusp application reuses `MainCardioid`,
+`CardioidRetraction`, `Cusp` and `LevelTower.modulus_eq`.
+
+The isolated Lean 4.36 cache in `.ci/ends436/` supplied the unchanged
+artifacts in the 49-module dependency graph. After the helper refactor,
+`selectverify.py` checked all 63 reports in `check_phase_nest.lean`.
+`clipverify.py` checked the two new foundation modules and all 20
+reports in `scripts/check_phase_cuts.lean`.
+
+The full Mathlib and dynamical imports are uncached. The local
+`chordinputs.py` checked the cusp proof, frontier identity and example
+together using source excerpts and explicit parameters for the
+cardioid map, its continuity, identity in multiplier coordinates,
+local constancy outside the closed cardioid, norm bound, no-limb
+result, membership of the multiplier parameters and connectedness of M.
+All ten conditional reports passed. The reports used only `propext`,
+`Classical.choice` and `Quot.sound`. The normal research imports,
+the 17 reports in `check_phase_cusp_comparison.lean`, the aggregate
+and full integration remain unchecked.
+
+Commands for a prepared checkout after discussing any long build
+
+```sh
+lake build Mlc.Foundations.FQcPhaseCuts
+lake env lean scripts/check_phase_nest.lean
+lake env lean scripts/check_phase_cuts.lean
+lake build Mlc.Research.PhaseCuspComparison Mlc.Research.PhaseWakeObstruction
+lake env lean scripts/check_phase_cusp_comparison.lean
+```
+
+The next question is whether the actual cycle multiplier disks admit
+such coordinates and satisfy the contact condition. The main cardioid
+coordinate alone cannot distinguish points in the same attached limb.
+Check what additional disk coordinates or landing pairs can separate a
+genuine virtual centre. A formal class label does not supply this step.
+R236, VT and all five dynamical obligations remain open. Metrics are
+unchanged.
+
 ## Validation and stop rules
 
 The migration machine recorded its completed checks in the ignored directory
