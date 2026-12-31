@@ -1,20 +1,30 @@
 # What to do next
 
-**Nothing: the project is closed (2026-12-26).** MLC is proved in Lean by another project, see [`../../README.md`](../../README.md). The owner will archive the repository. What follows is the state at the end.
+This independent fork continues Dudko's Problem 4.4, as requested by its owner on
+2026-12-31. Upstream's closure and archive decision is historical context.
 
-This file names the one plan to work on. It is short on purpose: the mathematics is in the plan. Rewrite it at the end of every session; do not append a history.
-
-* **State:** the plan [`finite_renormalization.md`](finite_renormalization.md) is finished (updates 219 to 222). Lemma T holds at every c ∈ M **without an infinite tower of renormalizations** (`nonempty_parameterRealization_of_isEmpty_tower`, `RenormalizationTower.lean`), with no other hypothesis;
-  so if the periods of the quadratic-like restrictions are bounded (update 221), if the puzzle periods are bounded (219), and for ray-separable c (218). Examples: every c with a finite critical orbit. *Written by an AI agent; no human reader.*
-* **No next plan is chosen; ask the owner.**
-* **Other candidates:** the real finitely renormalizable c are `RaySeparable` (small); L1 to L3 of [`external_libraries.md`](external_libraries.md) (large; needed for the infinitely renormalizable c, not for what is done).
-* **What is left of Lemma T:** the c with unbounded renormalization periods, that is the infinitely renormalizable ones. No finite graph of rays reaches them; the known results need a priori bounds.
-* **Open comparison:** a tower gives `InfinitelyRenormalizable` (first renormalizations at each step). It needs uniqueness of small Julia sets; see section 5 of the plan. It changes no result on Lemma T.
-* **Not to be claimed:** that bounded renormalization periods, ray-separable, or not `AlphaRenormalizable` is the same as other definitions of "finitely renormalizable" or "not renormalizable" in the literature. See section 5 of the plan.
-* **The procedure of an update** (build, registration, checks, report) is in the Rules of [`lemma_t_tip_neg_two.md`](lemma_t_tip_neg_two.md). Use cores 1 to 21, never core 0; run the graph, the axioms and the tests side by side.
-* **Branch:** `main` is the only branch (since 2026-12-27); work and push directly there. The former series branches were merged with a squash and deleted.
-* **Later:** L1 to L3 of [`external_libraries.md`](external_libraries.md): the port of the measurable Riemann mapping theorem is in [its own repository](https://github.com/kirill-kondrashov/measurable-riemann-mapping) (local: `/home/kir/pers/measurable-riemann-mapping`), and nothing of it is required here;
-  the bridge to `QcEmbedding` is open (ours is `C¹`, the solution is only in `W^{1,2}_loc`, and the surgery for the straightening is missing); the other repositories; the inventory of `Mlc/Foundations/` against Tau Ceti and Mathlib.
-* **For all the work:** look into the libraries before you prove something from scratch; see `AGENTS.md`.
-* **Warning:** `MLC.yoccoz_theorem` in the package `Yoccoz/` is vacuous (`WT1.not_nonRenormalizable`). Do not use it.
-* **Waiting for the owner:** the next plan; whether to tell the author of `no-wandering-domains` about the port (section 6, point 6 of `external_libraries.md`).
+* **Current plan:** [`problem44_continuation.md`](problem44_continuation.md).
+* **Branch:** `problem44/lean436-integration`, based on upstream `f2fe7b0d`.
+* **State:** targeted Lean 4.36 migration validation passed. The four follow-up
+  modules, their dependency closure (36 module checks), three open-ring examples,
+  the direct six-declaration axiom audit and the identity/square/pullback area
+  examples passed. Only the three standard axioms were reported.
+* **Next step:** wait for the separately supplied mathematical task and context.
+  This branch is the prepared baseline for work on another laptop. Do not start
+  a proof task as part of repository preparation. Automatic correspondence of
+  annular ends remains a candidate in the plan, not an assignment yet.
+* **Reuse:** the exact pins and selected source results are recorded in the plan.
+  The local checked artifacts and resumable runner are in
+  `.ci/problem44-lean436-migration/`. Do not delete that directory or run `make clean`
+  while those artifacts and the saved Lean 4.28 environment are needed.
+  These local files are not in Git and will not appear on another laptop; use the
+  tracked plan for results and reproduction commands.
+* **Validation boundary:** full integration is still deferred by agreement. Discuss
+  any long build or broad audit before starting it. Do not repeat unchanged checks.
+* **Mathematical status:** R236 and VT remain open. None of the owner's five
+  dynamical obligations is closed. Only the verified partial R236 note was updated;
+  node states, closure verdicts and register coverage are unchanged.
+* **Publication:** the owner authorized a commit and update of this branch in our
+  fork. No upstream PR or external message is authorized.
+* **Upstream warning:** `MLC.yoccoz_theorem` in `Yoccoz/` is vacuous
+  (`WT1.not_nonRenormalizable`). Do not use it.

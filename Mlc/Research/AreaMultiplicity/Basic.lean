@@ -37,4 +37,14 @@ lemma det_mulCLM (w : ℂ) : (mulCLM w).det = ‖w‖ ^ 2 := by
 
 end
 
+/-- The pushforward and the density commute: `(ν.map γ).withDensity J = (ν.withDensity (J ∘ γ)).map γ`. -/
+lemma withDensity_map_comp {α : Type*} [MeasurableSpace α] {ν : Measure α} {γ : α → ℂ}
+    (hγ : Measurable γ) {J : ℂ → ℝ≥0∞} (hJ : Measurable J) :
+    (ν.map γ).withDensity J = (ν.withDensity (J ∘ γ)).map γ := by
+  refine Measure.ext fun A hA => ?_
+  rw [withDensity_apply _ hA, Measure.map_apply hγ hA, withDensity_apply _ (hγ hA),
+    ← lintegral_indicator hA, ← lintegral_indicator (hγ hA), lintegral_map (hJ.indicator hA) hγ]
+  refine lintegral_congr fun x => ?_
+  by_cases hx : γ x ∈ A <;> simp [Set.indicator, hx]
+
 end MLC.Research

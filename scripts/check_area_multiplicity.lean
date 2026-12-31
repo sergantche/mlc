@@ -11,7 +11,9 @@ example {U : Set ℂ} (hU : IsOpen U) :
     AreaMultiplicity (volume.restrict U) volume id (fun _ => 1) 1 := by
   have h := areaMultiplicity_of_fibre_bound hU (f := id) differentiableOn_id (d := 1) (by
     intro w
-    exact (encard_le_encard (t := {w}) fun z hz => hz.2).trans_eq (by simp))
+    exact (encard_le_encard (s := {z : ℂ | z ∈ U ∧ id z = w}) (t := {w}) (by
+      intro z hz
+      simpa only [Set.mem_singleton_iff, id_eq] using hz.2)).trans_eq (by simp))
   simpa using h
 
 local notation "D" => Metric.ball (0 : ℂ) 1
@@ -25,7 +27,10 @@ private theorem square_area :
   obtain ⟨a, ha⟩ := IsAlgClosed.exists_pow_nat_eq w (by decide : 0 < 2)
   calc
     _ ≤ ({a, -a} : Set ℂ).encard :=
-      encard_le_encard fun z hz => sq_eq_sq_iff_eq_or_eq_neg.mp (hz.2.trans ha.symm)
+      encard_le_encard (s := {z : ℂ | z ∈ D ∧ z ^ 2 = w}) (by
+        intro z hz
+        simpa only [Set.mem_insert_iff, Set.mem_singleton_iff] using
+          sq_eq_sq_iff_eq_or_eq_neg.mp (hz.2.trans ha.symm))
     _ ≤ ({-a} : Set ℂ).encard + 1 := encard_insert_le _ _
     _ = _ := by simp only [encard_singleton, one_add_one_eq_two, Nat.cast_ofNat]
 

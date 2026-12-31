@@ -1,5 +1,14 @@
 # A belated attempt to prove MLC, with its complete formalization in Lean 4
 
+> **Independent continuation of Problem 4.4.** This fork continues the geometric
+> programme and the R236 work after upstream closed on 26 December 2026. The
+> current branch is `problem44/lean436-integration`; see the
+> [continuation plan](docs/plans/problem44_continuation.md) for the imported sources,
+> unresolved obligations and migration checks. The upstream account below is
+> preserved, including credit for the external proof of MLC. That proof does not
+> supply a solution of Problem 4.4 as formulated by Dudko.
+> Only targeted migration checks have been rerun in this fork; full integration is pending.
+
 MLC is the conjecture that the Mandelbrot set M is locally connected. **It is proved, and the complete, unconditional proof is
 [KaarelKurik/mandelbrot-mlc](https://github.com/KaarelKurik/mandelbrot-mlc)**, by Kaarel Kurik, registered on
 25 December 2026 as [PALOMAR-2026-12-25-000167](https://palomar-registry.org/entry?id=PALOMAR-2026-12-25-000167&version=1).

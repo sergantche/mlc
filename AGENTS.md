@@ -1,5 +1,17 @@
 # Notes for agents and contributors
 
+* **Independent fork continuation (owner instruction, 2026-12-31).** This fork continues
+  Dudko's Problem 4.4 and the R236 route independently of the upstream project's closure.
+  Work on `problem44/lean436-integration`; the current plan is
+  [`docs/plans/problem44_continuation.md`](docs/plans/problem44_continuation.md).
+  The closure and archive notice below describes upstream. Preserve its attribution and
+  mathematical results. Discuss long builds and integration checks with the user before
+  starting them. The owner authorized preparing and publishing this baseline in the
+  fork. Mathematical work is not assigned in this preparation step: the task and
+  context will be supplied separately. Further publication requires the owner's
+  instructions. Do not open a PR or contact anyone without an explicit request.
+  Chat with the user in Russian; write project material and Astra handoffs in English.
+
 * **The project is closed (2026-12-26), and the repository will be archived.** MLC is proved in Lean by [KaarelKurik/mandelbrot-mlc](https://github.com/KaarelKurik/mandelbrot-mlc), which is a dependency here (`MlcUnconditional.lean`, `README.md`).
   Do not start new work unless the owner asks for it. The notes below are kept as they were.
 
