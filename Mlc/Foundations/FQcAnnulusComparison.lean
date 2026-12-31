@@ -96,23 +96,23 @@ theorem RoundAnnulusChart.extLength_joinFamily_eq_extWidth {K O : Set ℂ} (C : 
     extWidth_loopFamily_round_open C.inner_pos C.inner_lt_outer]
   exact hc
 
-/-- A map of charted marked annuli with at most `d` distinct preimages in its holomorphic
-domain increases the separating loop width by at most `d`. Ring and end inclusions suffice. -/
-theorem extWidth_loopFamily_le_of_fibre_bound {Ks Os Kt Ot U : Set ℂ} {f : ℂ → ℂ} {d : ℕ}
-    (S : RoundAnnulusChart Ks Os) (T : RoundAnnulusChart Kt Ot)
+/-- The closed-ring comparison for joining families only uses the map on a
+neighbourhood of the source. Neither ring needs a parametrization. -/
+theorem extLength_joinFamily_le_of_fibre_bound {Ks Os Kt Ot U : Set ℂ} {f : ℂ → ℂ} {d : ℕ}
+    (hk : IsClosed Kt) (ho : IsOpen Ot) (hko : Kt ⊆ Ot)
     (hU : IsOpen U) (hf : DifferentiableOn ℂ f U) (hfm : Measurable f)
     (hGU : closure Os \ interior Ks ⊆ U)
     (hG : MapsTo f (closure Os \ interior Ks) (closure Ot \ interior Kt))
     (hends : (MapsTo f (frontier Ks) (frontier Kt) ∧ MapsTo f (frontier Os) (frontier Ot)) ∨
       (MapsTo f (frontier Ks) (frontier Ot) ∧ MapsTo f (frontier Os) (frontier Kt)))
     (hd : 0 < d) (hcard : ∀ w : ℂ, {z ∈ U | f z = w}.encard ≤ d) :
-    extWidth volume (loopFamily (Ot \ Kt) Kt Ot) ≤
-      d * extWidth volume (loopFamily (Os \ Ks) Ks Os) := by
+    extLength volume (joinFamilyMeasures (closure Ot \ interior Kt) (frontier Kt) (frontier Ot)) ≤
+      d * extLength volume (joinFamilyMeasures (closure Os \ interior Ks)
+        (frontier Ks) (frontier Os)) := by
   have hdis : Disjoint (frontier Kt) (frontier Ot) := by
-    refine disjoint_left.mpr fun z hi ho => ?_
-    exact (show z ∉ Ot from (T.isOpen_outer.frontier_eq ▸ ho).2)
-      (T.inner_subset_outer (T.isClosed_inner.frontier_subset hi))
-  rw [← T.extLength_joinFamily_eq_extWidth, ← S.extLength_joinFamily_eq_extWidth]
+    refine disjoint_left.mpr fun z hi hz => ?_
+    exact (show z ∉ Ot from (ho.frontier_eq ▸ hz).2)
+      (hko (hk.frontier_subset hi))
   have compare {E F : Set ℂ} (he : MapsTo f (frontier Ks) E) (ho : MapsTo f (frontier Os) F)
       (hef : Disjoint E F) :
       extLength volume (joinFamilyMeasures (closure Ot \ interior Kt) E F) ≤
@@ -128,5 +128,21 @@ theorem extWidth_loopFamily_le_of_fibre_bound {Ks Os Kt Ot U : Set ℂ} {f : ℂ
   · exact compare he ho hdis
   · simpa only [joinFamilyMeasures, joinFamily_comm _ (frontier Ot) (frontier Kt)] using
       compare he ho hdis.symm
+
+/-- A map of charted marked annuli with at most `d` distinct preimages in its holomorphic
+domain increases the separating loop width by at most `d`. Ring and end inclusions suffice. -/
+theorem extWidth_loopFamily_le_of_fibre_bound {Ks Os Kt Ot U : Set ℂ} {f : ℂ → ℂ} {d : ℕ}
+    (S : RoundAnnulusChart Ks Os) (T : RoundAnnulusChart Kt Ot)
+    (hU : IsOpen U) (hf : DifferentiableOn ℂ f U) (hfm : Measurable f)
+    (hGU : closure Os \ interior Ks ⊆ U)
+    (hG : MapsTo f (closure Os \ interior Ks) (closure Ot \ interior Kt))
+    (hends : (MapsTo f (frontier Ks) (frontier Kt) ∧ MapsTo f (frontier Os) (frontier Ot)) ∨
+      (MapsTo f (frontier Ks) (frontier Ot) ∧ MapsTo f (frontier Os) (frontier Kt)))
+    (hd : 0 < d) (hcard : ∀ w : ℂ, {z ∈ U | f z = w}.encard ≤ d) :
+    extWidth volume (loopFamily (Ot \ Kt) Kt Ot) ≤
+      d * extWidth volume (loopFamily (Os \ Ks) Ks Os) := by
+  rw [← T.extLength_joinFamily_eq_extWidth, ← S.extLength_joinFamily_eq_extWidth]
+  exact extLength_joinFamily_le_of_fibre_bound T.isClosed_inner T.isOpen_outer
+    T.inner_subset_outer hU hf hfm hGU hG hends hd hcard
 
 end MLC.Foundations.Qc

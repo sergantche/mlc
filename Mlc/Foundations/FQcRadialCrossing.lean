@@ -13,35 +13,41 @@ open scoped Interval
 
 noncomputable section
 
-private lemma energy_le_image_area {A : Set ℂ} (hA : IsOpen A) {f : ℂ → ℂ}
-    (hf : DifferentiableOn ℂ f A) (hi : InjOn f A) :
-    ∫⁻ z in A, ENNReal.ofReal ‖deriv f z‖ ^ 2 ≤ volume (f '' A) := by
+/-- A univalent chart has multiplicity at most one, including off its image. -/
+lemma fibre_bound_one {A : Set ℂ} {f : ℂ → ℂ} (hi : InjOn f A) (w : ℂ) :
+    {z : ℂ | z ∈ A ∧ f z = w}.encard ≤ (1 : ℕ) := by
+  apply encard_le_one_iff.mpr
+  intro z v hz hv
+  exact hi hz.1 hv.1 (hz.2.trans hv.2.symm)
+
+private lemma energy_le_image_area_mul {d : ℕ} {A : Set ℂ} (hA : IsOpen A) {f : ℂ → ℂ}
+    (hf : DifferentiableOn ℂ f A)
+    (hcard : ∀ w : ℂ, {z : ℂ | z ∈ A ∧ f z = w}.encard ≤ d) :
+    ∫⁻ z in A, ENNReal.ofReal ‖deriv f z‖ ^ 2 ≤ d * volume (f '' A) := by
   let μ := (volume.restrict A).withDensity (fun z => ENNReal.ofReal ‖deriv f z‖ ^ 2)
   have hm : AEMeasurable f μ := (hf.continuousOn.aemeasurable hA.measurableSet).mono_ac
     (withDensity_absolutelyContinuous _ _)
-  have hcard (w : ℂ) : {z : ℂ | z ∈ A ∧ f z = w}.encard ≤ (1 : ℕ) := by
-    apply encard_le_one_iff.mpr
-    intro z v hz hv
-    exact hi hz.1 hv.1 (hz.2.trans hv.2.symm)
-  have hmap : μ.map f ≤ volume := by
-    simpa only [AreaMultiplicity, Nat.cast_one, one_smul, μ] using
-      Form.areaMultiplicity_of_fibre_bound hA hf hcard
+  have hmap : μ.map f ≤ (d : ℝ≥0∞) • volume :=
+    Form.areaMultiplicity_of_fibre_bound hA hf hcard
+  let V := toMeasurable volume (f '' A)
   calc
     _ = μ A := by simp [μ, withDensity_apply _ hA.measurableSet,
         Measure.restrict_restrict hA.measurableSet]
-    _ ≤ μ (f ⁻¹' (f '' A)) := measure_mono (subset_preimage_image f A)
-    _ = μ.map f (f '' A) := (Measure.map_apply_of_aemeasurable hm
-        (hA.measurableSet.image_of_continuousOn_injOn hf.continuousOn hi)).symm
-    _ ≤ _ := hmap _
+    _ ≤ μ (f ⁻¹' V) := measure_mono (fun z hz => subset_toMeasurable volume _
+      (mem_image_of_mem f hz))
+    _ = μ.map f V := (Measure.map_apply_of_aemeasurable hm (measurableSet_toMeasurable _ _)).symm
+    _ ≤ ((d : ℝ≥0∞) • (volume : Measure ℂ)) V := hmap _
+    _ = _ := by simp only [smul_apply, smul_eq_mul, V, measure_toMeasurable]
 
 variable {r R : ℝ} {f : ℂ → ℂ}
 
 /-- The open round annulus with inner radius `r` and outer radius `R`. -/
 def openRoundAnnulus (r R : ℝ) : Set ℂ := {z | r < ‖z‖ ∧ ‖z‖ < R}
 
-/-- Finite image area gives an integrable complex derivative along almost every open ray. -/
-theorem ae_radial_deriv_lintegral_lt_top (hr : 0 < r) (hrR : r < R)
-    (hf : DifferentiableOn ℂ f (openRoundAnnulus r R)) (hi : InjOn f (openRoundAnnulus r R))
+/-- With bounded fibres, finite image area still gives integrable radial speed. -/
+theorem ae_radial_deriv_lintegral_lt_top_of_fibre_bound {d : ℕ} (hr : 0 < r) (hrR : r < R)
+    (hf : DifferentiableOn ℂ f (openRoundAnnulus r R))
+    (hcard : ∀ w : ℂ, {z : ℂ | z ∈ openRoundAnnulus r R ∧ f z = w}.encard ≤ d)
     (harea : volume (f '' openRoundAnnulus r R) ≠ ⊤) :
     ∀ᵐ θ ∂volume.restrict (Ioo (-Real.pi) Real.pi),
       (∫⁻ s in Ioo r R, ENNReal.ofReal ‖deriv f (pol (s, θ))‖) < ⊤ := by
@@ -49,18 +55,18 @@ theorem ae_radial_deriv_lintegral_lt_top (hr : 0 < r) (hrR : r < R)
   have hA : IsOpen (openRoundAnnulus r R) := isOpen_Ioo.preimage continuous_norm
   let ρ := (openRoundAnnulus r R).indicator (fun z => ENNReal.ofReal ‖deriv f z‖)
   have hρ : Measurable ρ := (measurable_deriv f).norm.ennreal_ofReal.indicator hA.measurableSet
-  have henergy : (∫⁻ z, ρ z ^ 2) ≤ volume (f '' openRoundAnnulus r R) := by
+  have henergy : (∫⁻ z, ρ z ^ 2) ≤ d * volume (f '' openRoundAnnulus r R) := by
     calc
       _ = ∫⁻ z, (openRoundAnnulus r R).indicator (fun w => ENNReal.ofReal ‖deriv f w‖ ^ 2) z :=
         lintegral_congr fun z => by
           by_cases hz : z ∈ openRoundAnnulus r R <;> simp [ρ, hz]
       _ = _ := lintegral_indicator hA.measurableSet _
-      _ ≤ _ := energy_le_image_area hA hf hi
+      _ ≤ _ := energy_le_image_area_mul hA hf hcard
   let F := fun p : ℝ × ℝ => ENNReal.ofReal p.1 * ρ (pol p) ^ 2
   have hF : Measurable F := (ENNReal.measurable_ofReal.comp measurable_fst).mul
     ((hρ.comp measurable_pol).pow_const 2)
   have hpolar : (∫⁻ θ in Ioo (-Real.pi) Real.pi, ∫⁻ s in Ioc r R, F (s, θ)) ≤
-      volume (f '' openRoundAnnulus r R) := calc
+      d * volume (f '' openRoundAnnulus r R) := calc
     _ ≤ ∫⁻ θ in Ioo (-Real.pi) Real.pi, ∫⁻ s in Ioi (0 : ℝ), F (s, θ) :=
       lintegral_mono fun _ => lintegral_mono_set
         (show Ioc r R ⊆ Ioi (0 : ℝ) from fun _ hs => hr.trans hs.1)
@@ -68,7 +74,7 @@ theorem ae_radial_deriv_lintegral_lt_top (hr : 0 < r) (hrR : r < R)
       (lintegral_polar fun z => ρ z ^ 2)
     _ ≤ _ := henergy
   filter_upwards [ae_lt_top (hF.lintegral_prod_left' (μ := volume.restrict (Ioc r R)))
-    (ne_top_of_le_ne_top harea hpolar)] with θ hθ
+    (ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) harea) hpolar)] with θ hθ
   have hcs := radial_cs hr hrR.le (hρ.comp (measurable_pol_left θ))
   have hsq := hcs.trans_lt (ENNReal.mul_lt_top hθ ofReal_lt_top)
   have hlen : (∫⁻ s in Ioc r R, ρ (pol (s, θ))) < ⊤ := by
@@ -79,6 +85,14 @@ theorem ae_radial_deriv_lintegral_lt_top (hr : 0 < r) (hrR : r < R)
   have hz : pol (s, θ) ∈ openRoundAnnulus r R := by
     simpa only [openRoundAnnulus, mem_ofPred_eq, mem_Ioo, norm_pol (hr.trans hs.1).le] using hs
   simp [ρ, hz]
+
+/-- Finite image area gives an integrable complex derivative along almost every open ray. -/
+theorem ae_radial_deriv_lintegral_lt_top (hr : 0 < r) (hrR : r < R)
+    (hf : DifferentiableOn ℂ f (openRoundAnnulus r R)) (hi : InjOn f (openRoundAnnulus r R))
+    (harea : volume (f '' openRoundAnnulus r R) ≠ ⊤) :
+    ∀ᵐ θ ∂volume.restrict (Ioo (-Real.pi) Real.pi),
+      (∫⁻ s in Ioo r R, ENNReal.ofReal ‖deriv f (pol (s, θ))‖) < ⊤ := by
+  exact ae_radial_deriv_lintegral_lt_top_of_fibre_bound hr hrR hf (fibre_bound_one hi) harea
 
 /-- On each ray with finite speed integral, the primitive of the radial velocity
 completes the curve across both endpoints. -/
@@ -129,10 +143,22 @@ private lemma radial_completion_of_lintegral_lt_top (hr : 0 < r) (hrR : r < R)
     (setLIntegral_congr_fun measurableSet_Ioo fun s hs => by
       simp only [← norm_deriv_eq_norm_fderiv, (hv s hs).deriv, v, norm_mul, hu, mul_one]) hlen)
   refine ⟨γ, heq, hc, ?_⟩
-  haveI := Measure.nullSingletonClass_hausdorff ℂ (zero_lt_one : (0 : ℝ) < 1)
+  have := Measure.nullSingletonClass_hausdorff ℂ (zero_lt_one : (0 : ℝ) < 1)
   rw [← insert_left_Ioc hrR.le, ← insert_right_Ioo hrR, image_insert_eq, image_insert_eq,
     measure_congr (insert_ae_eq_self _ _), measure_congr (insert_ae_eq_self _ _), heq.image_eq]
   exact hopen.ne
+
+/-- Finite-area maps with bounded fibres admit continuous rectifiable radial
+completions almost everywhere. No boundary values are required. -/
+theorem ae_radial_continuous_completion_of_fibre_bound {d : ℕ} (hr : 0 < r) (hrR : r < R)
+    (hf : DifferentiableOn ℂ f (openRoundAnnulus r R))
+    (hcard : ∀ w : ℂ, {z : ℂ | z ∈ openRoundAnnulus r R ∧ f z = w}.encard ≤ d)
+    (harea : volume (f '' openRoundAnnulus r R) ≠ ⊤) :
+    ∀ᵐ θ ∂volume.restrict (Ioo (-Real.pi) Real.pi),
+      ∃ γ : ℝ → ℂ, EqOn γ (fun s => f (pol (s, θ))) (Ioo r R) ∧
+        ContinuousOn γ (Icc r R) ∧ μH[1] (γ '' Icc r R) ≠ ⊤ := by
+  filter_upwards [ae_radial_deriv_lintegral_lt_top_of_fibre_bound hr hrR hf hcard harea] with θ hθ
+  exact radial_completion_of_lintegral_lt_top hr hrR hf θ hθ
 
 /-- Almost every radial image of a finite-area univalent annulus has a continuous
 completion on the closed radial interval with finite one-dimensional Hausdorff measure. -/
@@ -142,8 +168,7 @@ theorem ae_radial_continuous_completion (hr : 0 < r) (hrR : r < R)
     ∀ᵐ θ ∂volume.restrict (Ioo (-Real.pi) Real.pi),
       ∃ γ : ℝ → ℂ, EqOn γ (fun s => f (pol (s, θ))) (Ioo r R) ∧
         ContinuousOn γ (Icc r R) ∧ μH[1] (γ '' Icc r R) ≠ ⊤ := by
-  filter_upwards [ae_radial_deriv_lintegral_lt_top hr hrR hf hi harea] with θ hθ
-  exact radial_completion_of_lintegral_lt_top hr hrR hf θ hθ
+  exact ae_radial_continuous_completion_of_fibre_bound hr hrR hf (fibre_bound_one hi) harea
 
 /-- Marked ends turn a completed ray into a rectifiable arc in its trace. The order of
 the target marks is the order prescribed by the two end identifications. -/

@@ -126,7 +126,8 @@ a change of definitions alone do not close an obligation for the dynamical objec
    completion and the sharp weighted joining-family upper bound have passed the
    new pinned checks. Automatic end correspondence and its two applications
    have also passed, as has the reverse inequality for bounded rings with
-   open round charts. The dynamical application remains open.
+   open round charts. The bounded-fibre comparison now works on open rings
+   under properness. The dynamical application remains open.
    **Open, with partial supporting results.**
 4. **Construct and control the maps between the required annuli.** Polynomial
    holomorphicity is available; the required dynamical domains, images and marked
@@ -303,11 +304,209 @@ lake env lean scripts/check_open_annulus_ends.lean
 lake env lean scripts/check_open_annulus_duality.lean
 ```
 
-Full integration remains deferred. The next comparison to investigate is
-`extWidth_loopFamily_le_of_fibre_bound` for rings given only open charts.
-Its existing proof also uses control of the map between the rings on the
-closed source and its marks. Separate those assumptions from the chart
-assumptions. No chart existence or dynamical instance follows from duality.
+Full integration remains deferred. No chart existence or dynamical instance
+follows from duality.
+
+## Bounded multiplicity on open annular charts
+
+The duality work through `e9858aa6` supplies the target comparison. The new
+`FQcOpenAnnulusComparison.lean` uses `OpenRoundAnnulusChart K O` for a bounded
+open O, a nonempty compact K contained in O, positive radii r < R and a
+holomorphic injection from the open annulus onto O minus K. The two rings
+can have different radii. Neither chart has any boundary hypothesis.
+
+* `extWidth_loopFamily_le_of_proper_fibre_bound` proves
+  `W(target) ≤ d * W(source)` for a proper holomorphic map between the
+  open rings with at most d distinct preimages per value in the source
+  and a positive natural d. Here `W(K,O)` means
+  `extWidth volume (loopFamily (O \ K) K O)`. Properness means compact
+  relative preimages of compact subsets of the target. Surjectivity,
+  global measurability, boundary values and end data are absent from
+  the hypotheses.
+* `extWidth_loopFamily_openChart_le_of_fibre_bound` gives the same result
+  with the original comparison's assumptions on the map. It is globally
+  measurable and holomorphic on an open neighbourhood U of the closed
+  source ring, carries the closed ring and its frontier marks into their
+  counterparts in either order, and has fibres bounded by d on U.
+  The chart-independent joining comparison is factored out as
+  `extLength_joinFamily_le_of_fibre_bound` in `FQcAnnulusComparison.lean`.
+  The original closed-chart theorem keeps its signature.
+
+### Proof for proper maps
+
+1. Compose the map with the source chart. The inverse chart proves
+   compactness of relative preimages, and injectivity preserves the fibre
+   bound. The image is open by the holomorphic open mapping theorem and
+   local nonconstancy. It is relatively closed by restricting to compact
+   closed balls in the target. The target chart gives preconnectedness,
+   hence the map is onto.
+2. `mapsRingEnd_openRoundAnnulus_of_proper` pulls back the compact separator
+   using properness. Each preconnected collar approaches a single mark.
+   Surjectivity and contact with both marks force opposite assignments.
+   For any subset of a collar, compactness of its image closure inside
+   the target forces its closure to stay inside the source by properness.
+   This replaces the inverse in the proof for arbitrary test subsets.
+3. The fibre bound in `Form.areaMultiplicity_of_fibre_bound` controls
+   derivative energy and the area of every pulled-back weight. A measurable
+   hull suffices for the image area. The existing radial completions,
+   arc extraction and endpoint null-set argument then work for these maps.
+   Averaging compares the squared minimum length to d times the weight area.
+   Only the positive finite factor d is cancelled, so zero area is allowed.
+   `extLength_joinFamily_openRoundAnnulus_le_of_fibre_bound` gives the
+   exact upper bound `d * ofReal (log (R/r) / (2*pi))`. Apply target
+   duality and the source width formula. The univalent APIs follow at d = 1.
+
+### Reuse and examples
+
+The pinned Tau Ceti annulus and length-area sources supply preconnectedness
+and related circle estimates. The compact separator retains the Kurik
+attribution above. Mathlib provides the local analytic open mapping theorem
+and compactness and closure facts. Searches of those libraries and GitHub
+Lean sources for proper holomorphic maps, marked ends, fibre bounds and
+annulus width comparison found no direct theorem for these families.
+The local `FFormProperFibre` supplies properness and local nonconstancy.
+`Form.ProperHolomorphic.fibre_bound_of_regular_value` in
+`FFormProperDegree.lean` is a possible input for future uniform
+bounds. No degree theorem or new external dependency was imported.
+
+The focused example maps `1 < |z| < 2` to `1 < |z| < 4` by squaring,
+assigning zero everywhere else. It proves properness, the two-point bound
+and equality in the comparison. The identity inclusion between the same
+rings is holomorphic and injective, but the target width is strictly larger.
+Consequently a fibre bound and an open-ring inclusion alone do not suffice.
+
+### Validation and next application
+
+The focused Lean 4.36 runner checked the 41-module dependency set, reusing
+unchanged cached outputs. The comparison script passed all 26 axiom reports.
+The existing ends and duality scripts passed again with 19 and 10 reports.
+All reports used only `propext`, `Classical.choice` and `Quot.sound`. The
+local runners are `.ci/ends436/compareverify.py` and `dualverify.py`.
+Equivalent commands on a prepared Lake checkout are
+
+```sh
+lake build Mlc.Foundations.FQcOpenAnnulusComparison
+lake env lean scripts/check_open_annulus_comparison.lean
+lake env lean scripts/check_open_annulus_ends.lean
+lake env lean scripts/check_open_annulus_duality.lean
+```
+
+Full integration remains deferred, including the aggregate import. For
+`LevelGeometry.VirtualComparison`, the source must be the parameter ring
+with marks `closure (D.piece (k+1))` and `D.piece k`. The target has marks
+`L.filled k` and `L.target k`. Unfolding `ConnectedNest.loops` and
+`LevelTower.modulus` gives exactly the required direction. The nest field
+`nested` alone gives no inclusion of the inner closure in the outer piece.
+Construct the actual levels, nest, strict nesting, charts and maps, and
+bound one regular fibre per map independently of k if using the proper
+route. R236, VT and all five obligations remain open.
+
+## Critical-orbit parameter disks
+
+The next application uses the moving critical value
+`P_n(t) = (fun z => z^2 + t)^[n] t`. This unfolds to the iterate in
+`Form.differentiable_phaseParameter` in `FFormIterate.lean`. Both the map
+and the starting point depend on t. The explicit function avoids the full
+Mathlib import in
+`Yoccoz/Quadratic/Complex/Basic.lean`.
+
+### Quantitative result
+
+`FFormPhaseDisk.lean` works at any complex centre c. Write A for the
+parameter derivative and e for the secant error on a closed disk of radius r.
+They start at 1 and 0 and obey
+
+```
+A(n+1) = 2 P_n(c) A(n) + 1
+e(n+1) = 2 |P_n(c)| e(n) + 2 r (|A(n)| + e(n))^2
+```
+
+`secant_error` bounds the error in linearizing P_n between any two points
+of that disk by e(n) times their distance. Factoring the difference of two
+squares proves the recurrence. If e(n) < |A(n)| then the map is injective
+on the closed disk and its image of the open disk contains the ball of
+radius (|A(n)| - e(n))r about P_n(c). The proof uses Mathlib's quantitative
+inverse function theorem. The derivative at a single point alone would
+give no such radius.
+
+`FQcPhaseNest.lean` takes times n_k, parameter radii r_k and phase radii
+0 < a_k < b_k. At each k let L = |A(n_k)| - e(n_k) and U = |A(n_k)| + e(n_k),
+with the error evaluated at r_k. Require b_k < L r_k and U r_(k+1) ≤ a_k.
+The k-th domain consists exactly of points in the open parameter disk
+whose image lies within b_k of P_(n_k)(c).
+
+* `Scales.strict_nesting` and `Scales.connected_domain` prove compact
+  containment of successive pieces and connectedness in the plane.
+* `Scales.annular_branch` exhibits a subannulus of each parameter ring
+  mapping properly onto the round phase annulus with radii a_k and b_k.
+  It is onto with exactly one sheet for every k. This uses the two-point
+  estimate directly. No bound on the global polynomial degree is needed.
+* `round_le_piece` uses the holomorphic inverse on a neighbourhood of
+  the closed phase disk and the existing conformal loop transport. The
+  next closed piece maps into the inner disk. Thus the pullback of a
+  separating loop separates it from the exterior of the current piece.
+  `Scales.le_width` gives the lower bound log(b_k/a_k)/(2π) for the actual
+  nest loops. `Scales.chart_le_width` compares a supplied level chart
+  with R/r ≤ b_k/a_k at constant one. The phase disks need no identification
+  with a virtual filled set, which could have empty interior.
+
+### Selecting scales and limits of the application
+
+`exists_scales` takes prescribed times with nonzero parameter derivative
+and ratios q_k > 1. Continuity in r gives e < |A|/2 at sufficiently small
+positive r. Choose b = |A|r/4, a = b/q, and the next radius below r/(8q).
+The choice can preserve any condition available at arbitrarily small radii
+at each time. `exists_comparison_nest` applies this to relative connectivity
+and q_k = R_k/r_k from the supplied open charts. It constructs a
+`ConnectedNest S c` with strict nesting and the level inequality for
+`loopFamily` and `N.loops`. Substitution of the level sets gives the
+direction used by `LevelGeometry.VirtualComparison`.
+
+For S equal to the Mandelbrot set, arbitrarily small relatively connected
+pieces already imply local connectivity at c. This strong sufficient
+condition cannot serve as an independent proof of VT. The finite-scale
+criterion above is separate and only uses connectivity at the selected
+radii. No actual virtual levels or admissible times have been constructed.
+The degree-one conclusion concerns the indicated round subannuli. It gives
+no bound for maps on whole prescribed virtual rings.
+
+### Search and checks
+
+The pinned Tau Ceti paths for annuli, local degree and conformal inverses,
+Mathlib inverse function and open mapping sources, and GitHub Lean searches
+for quadratic critical orbits, parameter derivatives and univalence yielded
+no matching parameter disk estimate. Reused Mathlib
+`ApproximatesLinearOn.surjOn_closedBall_of_nonlinearRightInverse`, the
+repository's `Riem.exists_holomorphic_inverse`, conformal embeddings and
+`extWidth_loopFamily_le_map`. The local `FDynVirtualReturn` and
+`FDynVirtualRing` concern phase branches with parameter fixed.
+`FDynParaTransfer`, `FFormIterateComparison` and `Wave/WV2Compare` assume
+the transfer inequality, a bound or charts. None supplies connectivity of
+these moving-parameter pullbacks. No new dependency was added.
+
+The test at c = -2 uses time k, parameter radius 1/(16·4^k), and phase
+radii 1/50 and 1/40 for every k. It proves injectivity at all depths and
+a plane nest with loop width at least log(5/4)/(2π) at every level, hence
+divergent moduli. The ambient set is the plane. This Misiurewicz parameter
+is a test of the estimates, outside the intended virtual classes.
+
+The isolated Lean 4.36 run checked the 43-module dependency set, reusing
+unchanged cached artifacts. All 31 reports from the new focused script
+used only `propext`, `Classical.choice` and `Quot.sound`. Local logs and
+the runner `phaseverify.py` are in the ignored `.ci/ends436/` directory.
+The equivalent commands in a prepared Lake checkout are
+
+```sh
+lake build Mlc.Foundations.FQcPhaseNest
+lake env lean scripts/check_phase_nest.lean
+```
+
+The aggregate import and full integration remain unchecked. The next
+question is whether a dynamically defined parapuzzle provides relative
+connectivity at **selected** scales compatible with the derivative
+estimates. An argument using local connectivity or shrinking as an input
+would not establish that direction. The faithful virtual tower and its
+level charts still have to be supplied. R236 and VT remain open.
 
 ## Validation and stop rules
 

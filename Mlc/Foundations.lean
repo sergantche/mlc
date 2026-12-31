@@ -72,6 +72,7 @@ import Mlc.Foundations.FDynParaTransfer
 import Mlc.Foundations.FFormArea
 import Mlc.Foundations.FFormBookkeeping
 import Mlc.Foundations.FFormProperFibre
+import Mlc.Foundations.FFormPhaseDisk
 import Mlc.Foundations.FFormProperDegree
 import Mlc.Foundations.FFormChain
 import Mlc.Foundations.FFormDilatation
@@ -157,6 +158,8 @@ import Mlc.Foundations.FQcAnnulusComparison
 import Mlc.Foundations.FQcOpenAnnulusBound
 import Mlc.Foundations.FQcOpenAnnulusEnds
 import Mlc.Foundations.FQcOpenAnnulusDuality
+import Mlc.Foundations.FQcOpenAnnulusComparison
+import Mlc.Foundations.FQcPhaseNest
 import Mlc.Foundations.FQcGrotzsch
 import Mlc.Foundations.FQcAnnulus
 import Mlc.Foundations.FQcBeltrami

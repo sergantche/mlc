@@ -8,10 +8,10 @@ import TauCeti.Analysis.Complex.Annulus.Basic
 
 The compact separator is inspired by Kaarel Kurik's proof of
 MLC.Funnel.modGE_of_isMod (mandelbrot-mlc, MLC/Funnel.lean, Apache-2.0).
-We pull it back by the inverse chart and use preconnectedness of open annuli
+We use properness to pull it back and use preconnectedness of open annuli
 from the Tau Ceti contributors (Annulus/Basic.lean, Apache-2.0).
 Relative compactness on each side detects end contact for arbitrary subsets.
-Neither chart is evaluated at a boundary point.
+The map is only evaluated on the open annulus.
 -/
 
 namespace MLC.Foundations.Qc
@@ -69,8 +69,8 @@ private lemma contact_iff_escape {B S Q E : Set ℂ} (hs : S ⊆ B) (hcover : B 
 
 private lemma mapsRingEnd_of_cover {P Q E T : Set ℂ}
     (ha : Bornology.IsBounded A) (hd : Bornology.IsBounded D)
-    (hf : ContinuousOn f A) (hg : ContinuousOn g D)
-    (hm : MapsTo f A D) (hn : MapsTo g D A) (hgf : LeftInvOn g f A)
+    (hf : ContinuousOn f A) (hm : MapsTo f A D)
+    (hpull : ∀ C ⊆ D, IsCompact C → IsCompact (A ∩ f ⁻¹' C))
     (hcover : A ⊆ P ∪ Q) (he : Disjoint A E) (ht : Disjoint D T)
     (hp : closure P ⊆ A ∪ E) (hfp : closure (f '' P) ⊆ D ∪ T)
     (hq : Disjoint (closure Q) E) (hfq : Disjoint (closure (f '' Q)) T) :
@@ -90,9 +90,10 @@ private lemma mapsRingEnd_of_cover {P Q E T : Set ℂ}
       ((closure_mono (image_mono inter_subset_right)).trans hfp) hfq]
   apply not_congr
   refine ⟨closure_image_inside ha hf hm, fun h => ?_⟩
-  have hi : g '' (f '' (B ∩ P)) = B ∩ P := (hgf.mono (hs.trans hB)).image_image
-  rw [← hi]
-  exact closure_image_inside hd hg hn h
+  have hcompact := hpull _ h (hd.subset (subset_closure.trans h)).isCompact_closure
+  have hsub : B ∩ P ⊆ A ∩ f ⁻¹' closure (f '' (B ∩ P)) :=
+    fun _ hz => ⟨hB hz.1, subset_closure (mem_image_of_mem f hz)⟩
+  exact (closure_minimal hsub hcompact.isClosed).trans inter_subset_left
 
 private lemma round_as_diff (r R : ℝ) :
     openRoundAnnulus r R = ball (0 : ℂ) R \ closedBall 0 r :=
@@ -176,16 +177,16 @@ private lemma round_collars (hr : 0 < r) {C : Set ℂ} (hc : IsCompact C)
 -- one side. Adding the compact middle band back introduces no end contact.
 private lemma collar_image {U L M : Set ℂ}
     (hu : IsOpen U) (hku : K ⊆ U) (huo : closure U ⊆ O)
-    (hf : ContinuousOn f A) (hm : MapsTo f A (O \ K)) (hgf : LeftInvOn g f A)
+    (hf : ContinuousOn f A) (hm : MapsTo f A (O \ K))
     (hmc : IsCompact M) (hma : M ⊆ A) (hla : L ⊆ A) (hl : IsPreconnected L)
-    (hmiss : Disjoint L (g '' (closure U \ U))) :
+    (hmiss : Disjoint L (A ∩ f ⁻¹' (closure U \ U))) :
     closure (f '' (L ∪ M)) ⊆ (O \ K) ∪ K ∨
       closure (f '' (L ∪ M)) ⊆ (O \ K) ∪ Oᶜ := by
   have hsub : f '' L ⊆ U ∪ (closure U)ᶜ := by
     rintro _ ⟨z, hz, rfl⟩
     by_cases h : f z ∈ U
     · exact Or.inl h
-    · exact Or.inr fun hc => disjoint_left.mp hmiss hz ⟨f z, ⟨hc, h⟩, hgf (hla hz)⟩
+    · exact Or.inr fun hc => disjoint_left.mp hmiss hz ⟨hla hz, hc, h⟩
   have hdis : Disjoint U (closure U)ᶜ :=
     disjoint_left.mpr fun _ hz hn => hn (subset_closure hz)
   have hmid : f '' M ⊆ O \ K := (image_mono hma).trans hm.image_subset
@@ -218,9 +219,9 @@ private lemma misses_other_mark {X Y Z T : Set ℂ}
 -- assigning both collars to the same mark.
 private lemma match_collars {P Q E F I J : Set ℂ}
     (ha : Bornology.IsBounded A) (hd : Bornology.IsBounded D)
-    (hf : ContinuousOn f A) (hg : ContinuousOn g D)
-    (hm : MapsTo f A D) (hn : MapsTo g D A)
-    (hgf : LeftInvOn g f A) (hfg : RightInvOn g f D)
+    (hf : ContinuousOn f A) (hm : MapsTo f A D)
+    (hpull : ∀ C ⊆ D, IsCompact C → IsCompact (A ∩ f ⁻¹' C))
+    (hsurj : SurjOn f A D)
     (he : Disjoint A E) (hF : Disjoint A F) (hef : Disjoint E F)
     (hi : Disjoint D I) (hj : Disjoint D J) (hij : Disjoint I J)
     (hdi : (closure D ∩ I).Nonempty) (hdj : (closure D ∩ J).Nonempty)
@@ -231,13 +232,13 @@ private lemma match_collars {P Q E F I J : Set ℂ}
       (MapsRingEnd f A E J ∧ MapsRingEnd f A F I) := by
   have hfull : closure D ⊆ closure (f '' P) ∪ closure (f '' Q) := by
     rw [← closure_union, ← image_union]
-    exact closure_mono fun y hy => ⟨g y, hc (hn hy), hfg hy⟩
+    exact closure_mono (Subset.trans hsurj (image_mono hc))
   have pair {X Y : Set ℂ} (hx : Disjoint D X) (hy : Disjoint D Y) (hxy : Disjoint X Y)
       (hp' : closure (f '' P) ⊆ D ∪ X) (hq' : closure (f '' Q) ⊆ D ∪ Y) :
       MapsRingEnd f A E X ∧ MapsRingEnd f A F Y :=
-    ⟨mapsRingEnd_of_cover ha hd hf hg hm hn hgf hc he hx hp hp'
+    ⟨mapsRingEnd_of_cover ha hd hf hm hpull hc he hx hp hp'
       (misses_other_mark hq he hef.symm) (misses_other_mark hq' hx hxy.symm),
-     mapsRingEnd_of_cover ha hd hf hg hm hn hgf (hc.trans (union_comm P Q).subset) hF hy hq hq'
+     mapsRingEnd_of_cover ha hd hf hm hpull (hc.trans (union_comm P Q).subset) hF hy hq hq'
       (misses_other_mark hp hF hef) (misses_other_mark hp' hy hxy)⟩
   rcases hfp with hp' | hp' <;> rcases hfq with hq' | hq'
   · obtain ⟨z, hz, hzj⟩ := hdj
@@ -265,16 +266,16 @@ theorem mapsRingEnd_pair_frontier_iff {E F : Set ℂ} (hk : IsClosed K) (ho : Is
   exact or_congr (and_congr (mapsRingEnd_frontier_iff hk hmk) (outer_contact F))
     (and_congr (outer_contact E) (mapsRingEnd_frontier_iff hk hmk))
 
-/-- A homeomorphism of the open rings identifies the ends, possibly exchanging
-them. The inverse identities are required only on the respective open sets.
-Connectedness of K is unnecessary. -/
-theorem mapsRingEnd_openRoundAnnulus (hr : 0 < r) (hrR : r < R)
+/-- A proper continuous surjection from the open annulus matches its ends in
+one of the two orders. The preimage of a compact separator controls both
+collars, and properness detects escape for arbitrary subsets of either collar. -/
+theorem mapsRingEnd_openRoundAnnulus_of_proper (hr : 0 < r) (hrR : r < R)
     (hk : IsCompact K) (hne : K.Nonempty) (ho : IsOpen O)
     (hb : Bornology.IsBounded O) (hko : K ⊆ O)
-    (hf : ContinuousOn f (openRoundAnnulus r R)) (hg : ContinuousOn g (O \ K))
+    (hf : ContinuousOn f (openRoundAnnulus r R))
     (hm : MapsTo f (openRoundAnnulus r R) (O \ K))
-    (hn : MapsTo g (O \ K) (openRoundAnnulus r R))
-    (hgf : LeftInvOn g f (openRoundAnnulus r R)) (hfg : RightInvOn g f (O \ K)) :
+    (hsurj : SurjOn f (openRoundAnnulus r R) (O \ K))
+    (hpull : ∀ C ⊆ O \ K, IsCompact C → IsCompact (openRoundAnnulus r R ∩ f ⁻¹' C)) :
     (MapsRingEnd f (openRoundAnnulus r R) (closedBall 0 r) (frontier K) ∧
      MapsRingEnd f (openRoundAnnulus r R) (ball 0 R)ᶜ (frontier O)) ∨
     (MapsRingEnd f (openRoundAnnulus r R) (closedBall 0 r) (frontier O) ∧
@@ -288,8 +289,10 @@ theorem mapsRingEnd_openRoundAnnulus (hr : 0 < r) (hrR : r < R)
     exact nonempty_frontier_iff.mpr ⟨hne.mono hku,
       fun h => huc.ne_univ (by rw [h, closure_univ])⟩
   obtain ⟨L, H, M, hmc, hma, hcov, ⟨hla, hl, hlc, hle⟩, ⟨hha, hh, hhc, hhf⟩⟩ :=
-    round_collars hr (hsc.image_of_continuousOn (hg.mono hs)) (hsn.image g)
-      ((image_mono hs).trans hn.image_subset)
+    round_collars hr (hpull _ hs hsc) (by
+      obtain ⟨y, hy⟩ := hsn
+      obtain ⟨z, hz, rfl⟩ := hsurj (hs hy)
+      exact ⟨z, hz, hy⟩) inter_subset_left
   have hadd {P E : Set ℂ} (hp : closure P ⊆ openRoundAnnulus r R ∪ E) :
       closure (P ∪ M) ⊆ openRoundAnnulus r R ∪ E := by
     rw [closure_union, hmc.isClosed.closure_eq]
@@ -298,16 +301,48 @@ theorem mapsRingEnd_openRoundAnnulus (hr : 0 < r) (hrR : r < R)
     rw [round_as_diff]
     exact (isBounded_ball (x := (0 : ℂ)) (r := R)).subset sdiff_subset
   obtain ⟨hi, hj⟩ := ring_contacts hk hne ho hb hko
-  refine match_collars ha (hb.subset sdiff_subset) hf hg hm hn hgf hfg ?_ ?_ ?_ ?_ ?_ ?_
+  refine match_collars ha (hb.subset sdiff_subset) hf hm hpull hsurj ?_ ?_ ?_ ?_ ?_ ?_
     hi hj hcov (hadd hle) (hadd hhf)
-    (collar_image hu hku huo hf hm hgf hmc hma hla hl hlc)
-    (collar_image hu hku huo hf hm hgf hmc hma hha hh hhc)
+    (collar_image hu hku huo hf hm hmc hma hla hl hlc)
+    (collar_image hu hku huo hf hm hmc hma hha hh hhc)
   · exact disjoint_left.mpr fun _ hz h => hz.1.not_ge (mem_closedBall_zero_iff.mp h)
   · exact disjoint_left.mpr fun _ hz h => h (mem_ball_zero_iff.mpr hz.2)
   · exact disjoint_left.mpr fun _ hz h => h (closedBall_subset_ball hrR hz)
   · exact disjoint_left.mpr fun _ hz h => hz.2 h
   · exact disjoint_left.mpr fun _ hz h => h hz.1
   · exact disjoint_left.mpr fun _ hz h => h (hko hz)
+
+/-- The relative preimage of a compact set under a homeomorphism of subsets
+is the image of that set under the continuous inverse. -/
+lemma isCompact_preimage_of_inverse (hg : ContinuousOn g D) (hn : MapsTo g D A)
+    (hgf : LeftInvOn g f A) (hfg : RightInvOn g f D)
+    (C : Set ℂ) (hC : C ⊆ D) (hc : IsCompact C) : IsCompact (A ∩ f ⁻¹' C) := by
+  have heq : A ∩ f ⁻¹' C = g '' C := by
+    ext z
+    constructor
+    · intro hz
+      exact ⟨f z, hz.2, hgf hz.1⟩
+    · rintro ⟨y, hy, rfl⟩
+      exact ⟨hn (hC hy), show f (g y) ∈ C by rwa [hfg (hC hy)]⟩
+  rw [heq]
+  exact hc.image_of_continuousOn (hg.mono hC)
+
+/-- A homeomorphism of the open rings identifies the ends, possibly exchanging
+them. The inverse identities are required only on the respective open sets.
+Connectedness of K is unnecessary. -/
+theorem mapsRingEnd_openRoundAnnulus (hr : 0 < r) (hrR : r < R)
+    (hk : IsCompact K) (hne : K.Nonempty) (ho : IsOpen O)
+    (hb : Bornology.IsBounded O) (hko : K ⊆ O)
+    (hf : ContinuousOn f (openRoundAnnulus r R)) (hg : ContinuousOn g (O \ K))
+    (hm : MapsTo f (openRoundAnnulus r R) (O \ K))
+    (hn : MapsTo g (O \ K) (openRoundAnnulus r R))
+    (hgf : LeftInvOn g f (openRoundAnnulus r R)) (hfg : RightInvOn g f (O \ K)) :
+    (MapsRingEnd f (openRoundAnnulus r R) (closedBall 0 r) (frontier K) ∧
+     MapsRingEnd f (openRoundAnnulus r R) (ball 0 R)ᶜ (frontier O)) ∨
+    (MapsRingEnd f (openRoundAnnulus r R) (closedBall 0 r) (frontier O) ∧
+     MapsRingEnd f (openRoundAnnulus r R) (ball 0 R)ᶜ (frontier K)) :=
+  mapsRingEnd_openRoundAnnulus_of_proper hr hrR hk hne ho hb hko hf hm
+    (fun y hy => ⟨g y, hn hy, hfg hy⟩) (isCompact_preimage_of_inverse hg hn hgf hfg)
 
 /-- A holomorphic bijection onto the ring supplies both the joining bound
 and the exact loop width. Boundedness gives finite area, and univalence
