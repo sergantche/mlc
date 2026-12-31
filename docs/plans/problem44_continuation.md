@@ -1,10 +1,10 @@
 # Independent continuation of Problem 4.4
 
 Owner instruction: 2026-12-31. Continue the geometric programme in this fork,
-independently of Kirill's decision to close upstream. Chat is in Russian;
-project files, mathematical notes and Astra instructions are in English.
+independently of Kirill's decision to close upstream. Keep project files,
+mathematical notes and Astra instructions in English.
 
-## Current checked state
+## Checked migration baseline
 
 Targeted migration validation is complete on the pinned Lean 4.36.0 toolchain.
 All four follow-up modules and their dependencies passed: 36 local module checks,
@@ -23,8 +23,8 @@ bound. All node states, closure verdicts and register coverage are unchanged;
 R236, VT and all five dynamical obligations remain open. Full integration has
 not been run. The validation phase made no commits, pushes, PRs or external
 messages. The owner subsequently authorized committing this prepared baseline
-and updating its branch in our fork; the mathematical task and context will be
-supplied separately.
+and updating its branch in our fork. The subsequent end-correspondence work
+has separate validation status below.
 
 The tracked plan records the validation results and reproduction commands. Local
 `.ci` reports, compiled artifacts, installed toolchains and dependency checkouts
@@ -124,8 +124,8 @@ a change of definitions alone do not close an obligation for the dynamical objec
    nesting and other geometric hypotheses for those actual objects. **Open.**
 3. **Overcome the boundary restriction.** Open-ring loop transport, radial
    completion and the sharp weighted joining-family upper bound have passed the
-   new pinned checks. Automatic end correspondence, the reverse inequality for
-   full joining/loop duality and the actual dynamical application remain open.
+   new pinned checks. The automatic end correspondence below awaits Lean
+   validation. The reverse joining inequality and dynamical application remain open.
    **Open, with partial supporting results.**
 4. **Construct and control the maps between the required annuli.** Polynomial
    holomorphicity is available; the required dynamical domains, images and marked
@@ -138,22 +138,99 @@ a change of definitions alone do not close an obligation for the dynamical objec
 hypotheses. R236 and the dynamical instance of VT remain open; the migration changes
 no progress percentages, closure verdicts or validation policies.
 
-## Mathematical candidate (not assigned in repository preparation)
+## Automatic end correspondence (source written, Lean check pending)
 
-Investigate whether a homeomorphism from a nondegenerate round open annulus onto
-`O \ K`, with `O` bounded and open and `K` nonempty, compact, connected and contained
-in `O`, automatically identifies the two ends, possibly exchanging them. Test
-closure contact for every subset of the annulus, as required by `MapsRingEnd`,
-rather than only radial endpoint limits. Check whether holomorphicity is needed.
+The candidate holds. The new module `Mlc/Foundations/FQcOpenAnnulusEnds.lean`
+works in `MLC.Foundations.Qc`. Let `A = openRoundAnnulus r R` with `0 < r < R`,
+`O` bounded and open in ℂ, `K` nonempty compact with `K ⊆ O`, and `D = O \ K`.
 
-Compare the compact-shell argument in Kurik's `modGE_of_isMod` with this exact
-statement. The desired consumers are `extWidth_loopFamily_openRing_eq` and
-`extLength_joinFamily_openRoundAnnulus_le`. Align marks by complementary sets
-versus frontiers explicitly. These are research directions, not proved claims.
+* `mapsRingEnd_openRoundAnnulus` takes continuous maps on A and D, both
+  `MapsTo` conditions, `LeftInvOn g f A` and `RightInvOn g f D`. It identifies
+  `closedBall 0 r` and `(ball 0 R)ᶜ` with `frontier K` and `frontier O`, in
+  either order, in the full sense of `MLC.Research.MapsRingEnd`. The proof
+  needs neither connectedness of K nor analyticity or boundary values.
+* `mapsRingEnd_frontier_iff` replaces a closed target mark by its frontier
+  when the image avoids that mark. The closure of the image of any subset
+  avoids the mark's interior. `mapsRingEnd_pair_frontier_iff` applies this
+  to K and Oᶜ, using `frontier_compl` to handle O and preserving both orders.
+* `openRoundAnnulus_join_le_and_loop_eq` keeps the geometry and assumes
+  `DifferentiableOn ℂ f A`, `InjOn f A` and `f '' A = D`. It derives the inverse
+  from `MLC.Foundations.Riem.exists_holomorphic_inverse` and finite image
+  area from boundedness. With `c = ENNReal.ofReal (Real.log (R / r) / (2 * Real.pi))`
+  it gives both
+  `extLength volume (joinFamilyMeasures (closure O \ interior K) (frontier K) (frontier O)) ≤ c`
+  and `extWidth volume (loopFamily D K O) = c`. The consumers are
+  `extLength_joinFamily_openRoundAnnulus_le`, `extWidth_loopFamily_openRing_eq`
+  and `extWidth_loopFamily_round_open`.
+
+### Proof and hypothesis checks
+
+Choose open U with K inside U and compact closure inside O. The inverse
+image of the compact shell `closure U \ U` is compact in A. Its minimum and
+maximum radii cut out a compact middle band M and two connected open collars.
+Each collar maps into U or the exterior of its closure. Adding M to both
+collars gives a cover P, Q of A. The compact image of M introduces no contact
+with either mark. The closure of D meets K and Oᶜ at their respective
+frontiers, so surjectivity forces the collars to choose opposite sides.
+
+For **each** B ⊆ A, put S = B ∩ P. Contact of the closure of B with P's mark
+is equivalent to failure of `closure S ⊆ A`, since the closure of Q misses
+that mark and P can escape only there. The same argument applies to f(B),
+f(S) and f(Q). The two containment tests are equivalent by compactness of
+the closures inside the bounded rings and continuity in both directions.
+Interchange P and Q for the other mark. This covers disconnected, nonmeasurable
+and empty test sets. No radial limit or pointwise boundary extension enters.
+
+The swap is needed even for `2 / z` on the annulus of radii 1 and 2.
+If surjectivity is dropped, the identity on that annulus inside the ring
+of radii 1 and 3 misses the outer mark even for B = A. With K empty and
+O = A the identity cannot match either end to the empty mark. Without
+boundedness, rescaling each ray to radius `(s-r)/(R-s)` gives a homeomorphism
+onto ℂ minus zero, with empty outer frontier.
+
+### Search and attribution at the pins above
+
+* Tau Ceti's `Analysis/Complex/Annulus/Basic.lean` (Tau Ceti contributors,
+  Apache-2.0) supplies `TauCeti.Complex.ball_diff_closedBall_eq_preimage`
+  and `TauCeti.Complex.isPreconnected_ball_diff_closedBall`. The closed
+  annulus and plane separation results inspected do not identify the marks.
+  Prime-end transport inspected there needs control on the closure.
+* Mathlib's connectedness, compactness, closure and regularity sources supply
+  `IsPreconnected.subset_or_subset`, `nonempty_frontier_iff`,
+  `IsOpen.inter_closure`, `exists_open_between_and_isCompact_closure` and
+  compact extrema. Searches for annulus homeomorphisms and closure contact
+  in these sources and other GitHub Lean sources found no matching theorem.
+* Kaarel Kurik's `lean/MLC/Funnel.lean`, `MLC.Funnel.modGE_of_isMod`
+  (Apache-2.0), uses a compact shell, an open cover by cylinder bands,
+  periodicity and preconnected sides to obtain separating level curves.
+  `IsMod` supplies an onto cylindrical embedding and `ModGE` requires separation
+  at each level. We reuse the separator idea, with a compact inverse image
+  in place of the cylinder cover. The all-subset argument and frontier
+  conversion are local proofs. No Kurik code was copied or imported.
+
+### Focused validation still required
+
+The migration results below predate this module. This checkout lacks Lean
+4.36 and the matching caches. Only source and whitespace checks were possible.
+With the pinned dependencies available (including Tau Ceti's annulus file
+in a sparse checkout), agree any long build first, then run
+
+```sh
+lake build Mlc.Foundations.FQcOpenAnnulusEnds
+lake env lean scripts/check_open_annulus_ends.lean
+```
+
+The script tests the identity inside `1 < |z| < 2` assigned zero outside,
+applying both estimates without supplying any mark data. It prints axioms
+for the two Tau Ceti results, key Mathlib facts, all four public declarations,
+the imported consumers, inverse and example. Check for errors and for axioms
+outside `propext`, `Classical.choice`, `Quot.sound`. Neither command has run
+in this pass. After validation, the reverse joining inequality for general
+open charts, actual dynamical charts and the five obligations remain open.
 
 ## Validation and stop rules
 
-Completed checks and recovery records are in the ignored directory
+The migration machine recorded its completed checks in the ignored directory
 `.ci/problem44-lean436-migration/`:
 
 * `focused-validation.json`: 36 successful module checks, three successful
@@ -168,7 +245,7 @@ Completed checks and recovery records are in the ignored directory
 
 Validation used the pinned `lean -o` with an explicit package search path, not a
 full `lake build`. The outputs do not populate Lake's normal project trace cache.
-The current machine can reuse them through `validate_focused.py`. A fresh checkout
+The migration machine can reuse them through `validate_focused.py`. A fresh checkout
 can use the ordinary module target `lake build Mlc.Foundations.FQcOpenAnnulusBound`
 and then `lake env lean scripts/check_open_annulus.lean`,
 `lake env lean scripts/check_radial_crossing.lean`,
@@ -207,5 +284,5 @@ then check the actual downstream use and all remaining assumptions. Discuss
 long checks before starting a new phase. No axioms, `sorry`, `admit`,
 `native_decide`, metric inflation or validation-policy changes. No commit or
 publication beyond the prepared fork baseline without a new instruction from the
-owner. Do not write the separate Astra task or start mathematical work in the
-repository-preparation step.
+owner. The owner subsequently authorized a commit and push of this work to
+the fork branch. No PR or external message is authorized.
