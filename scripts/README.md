@@ -221,17 +221,13 @@ for a grid update. `check` exits with status 1 when the ledger is malformed (a m
 a repeated id) or when its last update differs from the tree in the resolved share, the
 milestones, the classes, the open statements or the grid; a change of `PROGRESS_MILESTONES`
 or of the catalogue in `programme.py` changes the metrics of the same Lean tree and needs
-an update too. The repository hook
-(`check_progress.py`, see below) appends the update of a staged Lean commit by itself:
-its title is `$PROGRESS_TITLE` or, without it, derived from the new milestones or the depth
-of the grid; its note is `$PROGRESS_NOTE`; its date is now; the hook stages `docs/progress`.
-A commit that stages only documents and scripts passes unchecked and imports no `numpy`.
-`python3 scripts/check_progress.py --ledger` is the consistency check for CI. The committed
-report `docs/mlc_progress.pdf` lists the updates. To include a new update in it, stage the Lean
-changes, record the update (`progress_ledger.py add --staged ...`), run `make report-pdf`, stage
-the PDF and commit; the hook then finds the ledger up to date (`scripts/report/build_pdf.sh` does
-the same as `make report-pdf` in a Docker image, with no root and no TeX on the host). When the hook records the update
-itself, the PDF stays one update behind until the next `make report-pdf`. A squash
+an update too.
+
+The fork allows Lean commits without any new milestone. When a tracked metric changes,
+run `python3 scripts/progress_ledger.py add --staged --title "..."` with the relevant
+changes staged, then stage `docs/progress`. CI runs `python3 scripts/check_progress.py --ledger`
+to check consistency. To include the update in `docs/mlc_progress.pdf`, run
+`make report-pdf` and stage the PDF. A squash
 merge brings the entries and the masks of the branch with it. When two branches both
 append updates, resolve the conflict of `ledger.json` by keeping both sides in the order
 of their dates.
@@ -241,12 +237,10 @@ The map is drawn by `map_raster.py`; `make test-scripts` runs `scripts/test_map_
 `scripts/test_progress_ledger.py` (recording, the lag check, a squash merge, the masks, the
 numbering and the hook, on temporary repositories) and `scripts/test_typology.py`.
 
-The repository hook runs `scripts/check_progress.py`. A commit that stages Lean
-sources (`Mlc.lean`, `Mlc/**/*.lean`) must improve at least one of the certified
-resolved share, the share of parameter classes with a Lean certificate and the
-dependency-graph milestone debt (which falls when a milestone theorem is added),
-and must worsen none of them, before Git accepts it; the hook then records the update
-in the ledger. Commits that stage only documents and scripts pass unchecked. The classes
+The upstream progress policy remains available through `make check-progress`.
+This optional command compares staged Lean changes with HEAD and records an
+update for qualifying changes. The fork's pre-commit hook only checks report
+references. The classes
 and the statements of the programme for Problems 4.3 and 4.4 are catalogued in
 `scripts/programme.py`.
 

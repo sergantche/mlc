@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""The pre-commit policy of the proof progress and the check of the progress ledger.
+"""Optional upstream progress policy and the CI check of the progress ledger.
 
-    check_progress.py            the hook: a commit that stages Lean sources must improve
+    check_progress.py            optional upstream policy for staged Lean changes: improve
                                  at least one progress metric and worsen none (a commit that
                                  also stages `lean-toolchain` or `lake-manifest.json`, i.e. a
                                  toolchain or Mathlib upgrade with its compatibility fixes,
-                                 only has to worsen none); the hook
+                                 only has to worsen none). The command
                                  then records the update in the ledger when the ledger lags
                                  the staged tree, and stages docs/progress
     check_progress.py --ledger   the consistency check that CI runs: the ledger is
                                  well-formed and its last update matches the tree (no Git
                                  history is read)
 
-The title and the note of an update that the hook records come from the environment
-variables PROGRESS_TITLE and PROGRESS_NOTE; without a title it is derived from the new
+The title and note for an optional staged update come from the environment
+variables PROGRESS_TITLE and PROGRESS_NOTE. A default title is derived from the new
 milestones or from the depth of the grid.
 """
 

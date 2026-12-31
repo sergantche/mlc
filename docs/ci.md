@@ -6,7 +6,9 @@ successful build of `main` and deployed; a push to a branch `ci/**` builds the s
 change of the pipeline and deploys nothing). The progress page reads the ledger
 `docs/progress/ledger.json` from the tree, so the shallow checkout of the workflows suffices; the
 job `Scripts` runs the tests of the scripts and `python scripts/check_progress.py --ledger`, which
-fails when the last update of the ledger lags the Lean sources (the commit hook records it).
+fails when the last update of the ledger lags the Lean sources. When metrics change,
+record the update with `python3 scripts/progress_ledger.py add --staged --title "..."`
+and stage `docs/progress`. Individual commits need no new milestone.
 
 ## Why the build is not one job
 

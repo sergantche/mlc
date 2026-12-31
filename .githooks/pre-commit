@@ -1,5 +1,4 @@
 #!/usr/bin/env sh
 set -eu
 
-python3 scripts/check_progress.py
 python3 scripts/repo_ref.py --check

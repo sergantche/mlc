@@ -38,8 +38,7 @@ Commands (``python3 scripts/progress_ledger.py --help``):
                  exit 1 when the ledger is malformed or lags the tree
     list         print the numbered updates
 
-The pre-commit hook (``scripts/check_progress.py``) appends the update of a staged Lean
-commit by itself.
+The optional ``make check-progress`` command can also record a staged Lean update.
 """
 
 from __future__ import annotations
@@ -262,8 +261,7 @@ def check_problems(
     return [
         f"the progress ledger lags the tree: its last update (number {len(entries) - 1}, "
         f"{last['subject']!r}) differs from the tree in {', '.join(differing)}. Record the "
-        'update with `python3 scripts/progress_ledger.py add --title "..."`; the commit '
-        "hook does it for staged Lean changes."
+        'update with `python3 scripts/progress_ledger.py add --title "..."` and stage docs/progress.'
     ]
 
 

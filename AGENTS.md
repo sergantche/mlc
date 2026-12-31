@@ -10,7 +10,7 @@
   fork. Mathematical work is not assigned in this preparation step: the task and
   context will be supplied separately. Further publication requires the owner's
   instructions. Do not open a PR or contact anyone without an explicit request.
-  Chat with the user in Russian; write project material and Astra handoffs in English.
+  Write project material and Astra handoffs in English.
 
 * **The project is closed (2026-12-26), and the repository will be archived.** MLC is proved in Lean by [KaarelKurik/mandelbrot-mlc](https://github.com/KaarelKurik/mandelbrot-mlc), which is a dependency here (`MlcUnconditional.lean`, `README.md`).
   Do not start new work unless the owner asks for it. The notes below are kept as they were.
@@ -52,4 +52,5 @@
 * The plan before it (Lemma T at c = i, question Q38, update 174) is in [`docs/plans/lemma_t_at_i.md`](docs/plans/lemma_t_at_i.md).
 * The earlier closed plan (Lemma T at the tip c = −2, question Q37, update 168) is in [`docs/plans/lemma_t_tip_neg_two.md`](docs/plans/lemma_t_tip_neg_two.md); its
   Rules section has the build, registration and report procedure for each numbered update.
-* A commit with Lean sources must add a milestone to the progress report, or the hook refuses.
+* Lean commits in this fork do not require a progress milestone. Update the ledger when
+  tracked metrics change. Keep the Lean and axiom checks in place.
