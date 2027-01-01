@@ -5,22 +5,20 @@ This independent fork continues Dudko's Problem 4.4, as requested by its owner o
 
 * **Current plan:** [`problem44_continuation.md`](problem44_continuation.md).
 * **Branch:** `problem44/lean436-integration`, based on upstream `f2fe7b0d`.
-* On both attached limbs the original parent offset equals the
-  distance from the child's central multiplier to 1. For a child of
-  order two the offset is maximal. Any parent cut satisfying the
-  strict sphere barrier and containing such a target equals all M.
-  Bounded orders also obstruct thresholds tending to zero on both limbs.
-* Sufficiently close child centres and sufficiently small nearby
-  connected child cuts lie in the parent limb. A chosen chain can
-  have a common all-repelling target on every limb.
-* **Next step** — Test the original chord thresholds for supplied
-  chains. Propagate membership from child centres to later centres
-  by backward induction and then to their limit. Use the actual
-  cut membership in the comparison. The plan records the hypotheses
-  to check, including the sphere barrier and overlap.
-* Five examples and 44 axiom reports passed in the focused Lean 4.36
-  harness with explicit dynamical inputs. Full imports remain unchecked.
-  The local runner is `.ci/ends436/overlapverify.py`.
+* For successive satellite children with nested relative source balls,
+  the adjacent limb and strict chord tests are equivalent to existence
+  of a unique target on every limb and in every cut. Radii shrink
+  automatically. Every child order must be at least seven.
+* `PhaseSatelliteThreshold` gives the constant-one comparison at that
+  target with strictly increasing chart indices. The virtual application
+  still requires such a chain through each relevant parameter.
+* **Next step** — Identify actual virtual return times and domains.
+  Compare the round target in `Scales.annular_branch` with the level
+  annulus before claiming any marked-end or uniform degree bound.
+  Relative periods have no proved identification with chart orders.
+* Five examples and 62 focused axiom reports passed in Lean 4.36
+  with explicit dynamical inputs. Normal imports and five further
+  reports remain unchecked. See the plan for reproduction commands.
 * **Reuse:** the exact pins and selected source results are recorded in the plan.
   The migration machine kept its checked artifacts and resumable runner in
   `.ci/problem44-lean436-migration/`. Do not delete that directory or run `make clean`
@@ -31,9 +29,8 @@ This independent fork continues Dudko's Problem 4.4, as requested by its owner o
   any long build or broad audit before starting it. Do not repeat unchanged checks.
 * **Mathematical status:** R236 and VT remain open. None of the owner's five
   dynamical obligations is closed. Node states, verdicts and coverage are unchanged.
-* The owner requested a commit and push. GitHub was verified at
-  `9402a68a`, including `e9858aa6` and `a57149f8`. The subsequent
-  period-two, satellite, density and overlap work is local. No PRs
-  or external messages.
+* The rotation-threshold proof builds on the satellite overlap results
+  in `ce24ee85`. See `scripts/check_phase_satellite_threshold.lean`
+  for the examples and the remaining checks.
 * **Upstream warning:** `MLC.yoccoz_theorem` in `Yoccoz/` is vacuous
   (`WT1.not_nonRenormalizable`). Do not use it.

@@ -1712,22 +1712,144 @@ lake build Mlc.Research.PhaseSatelliteOverlap
 lake env lean scripts/check_phase_satellite_overlap.lean
 ```
 
-### Next question for supplied chains
+## Rotation thresholds for supplied chains
 
-Try to derive the comparison from child-centre limb membership and
-the actual chord thresholds without the scalar multiplier estimates.
-Assume successive children, nested source balls with radii tending to
-zero, child centres in the parent limbs and child chords strictly
-below the corresponding parent thresholds. Test whether finite
-backward induction puts each later centre in every preceding limb
-and cut. Use the connected child cut and `Root.Child.limb_iff` to
-propagate membership. At the limit check the source sphere barrier,
-exclusion of the parent centre and preservation of the strict chord
-test. Generalize the piece selection to use actual cut membership.
-Identify what a prescribed virtual itinerary still has to supply,
-including the relation to tower returns.
+`Mlc/Research/PhaseSatelliteThreshold.lean` works in
+`MLC.Quadratic.SatelliteLimits`. Fix a sequence W of the existing
+`Window` records. Each provides a root A, 0 < ρ < A.r, 0 < δ ≤ 1
+and the strict offset barrier on the sphere of radius ρ in M.
+Write Sₖ for the open ρ-ball in M and Cₖ for the original relative
+cut. Closures of these sets are taken in M.
 
-R236, VT and all five obligations remain open. Metrics are unchanged.
+### Exact criterion
+
+Assume successive roots are children and Sₖ₊₁ ⊆ Sₖ. Under just these
+two hypotheses, `ChordChain.iff_unique_target` proves the equivalence
+of the following conditions.
+
+* Every child centre lies on the parent's attached limb and its
+  central multiplier u satisfies dist(u, 1) < δₖ.
+* There is exactly one x in every Cₖ and on every attached limb.
+
+`ChordChain W` packages the two hypotheses and the two adjacent tests.
+There is no specified limit, bound on ordinary multipliers at x,
+assumption of shrinking radii or uniform margin in the strict tests.
+The reverse proof `ChordChain.of_mem` needs only existence. On the
+connected child cut the parent limb flag is constant by
+`Root.Child.limb_iff`, so the child centre has the flag of x.
+`Root.Child.offset_on_limbs` gives the required chord inequality.
+
+`Root.chord_lt_iff` expresses the exact threshold as
+|arg u| < arccos(1 − δₖ²/2). The squared chord is 2(1 − Re u).
+By `Root.angle_lower`, q |arg u| ≥ 2π since the q-th power is one
+and the root is nontrivial. Even at δₖ = 1 the angle must be strictly
+below π/3. Hence `ChordChain.order` forces every **child** order
+to be at least seven. Order alone is insufficient to certify the
+angle test. The initial root can have order two.
+
+### Proof of the forward direction
+
+1. By `Root.Child.ne_parent` and nesting, each later source ball
+   excludes every earlier centre. Take a convergent subsequence in
+   compact M. Two close subsequence terms bound the later radius
+   by their distance. That later ball contains every subsequent
+   centre, proving convergence of the whole sequence. Each radius
+   after the first is bounded by the preceding step length, so
+   the radii tend to zero.
+2. At the child centre its old rotation coordinate is the ordinary
+   unit multiplier. The parent limb flag and chord test therefore
+   put that centre in the parent cut. Adjacent cuts meet there.
+   The closure of each later cut is preconnected and lies in the
+   relevant chart overlap by nesting and ρ < A.r. Inducting along
+   these intersections propagates the parent limb flag to each
+   later closed cut (`closure_subset_limb`).
+3. Two or more steps later, both limb flags hold. The offset is
+   exactly the chord. Its strict inequality excludes the parent
+   cutoff sphere by the barrier, giving closure Cⱼ ⊆ Cₖ for j ≥ k+2
+   (`closure_subset_cut`). Every later centre lies in Cₖ. The limit
+   lies in closure Cₖ₊₂, hence belongs to Cₖ and the attached limb
+   with that exact offset. This avoids passing a strict inequality
+   directly to the limit.
+4. `ChordChain.tendsto_iff` identifies a given x as the limit exactly
+   when x belongs to arbitrarily late Sₖ. Shrinking radii and nesting
+   give uniqueness even for common cut membership alone.
+
+### Comparison and its scope
+
+`Window.comparison_of_cuts_at` selects genuine cuts containing x at
+arbitrarily small scales using `Root.lift_cut` and
+`comparison_of_pieces`. It needs no `Window.Fits` certificate.
+`ChordChain.comparison_at` allows any prescribed nonzero-slope times
+and any cofinal index set. It gives phase scales D, a connected
+parameter nest N and a strictly increasing selector φ into that set.
+Each piece has the original `Window.Piece` trace and frontier,
+contains D.domain k, lies in the radius ball and contains the
+closure of the next piece. For any supplied `LevelTower` L,
+
+```text
+L.modulus k ≤ extWidth volume (N.loops k).
+```
+
+A reversal of indices would put an earlier centre in a later ball.
+Repeating a positive index would give a nonempty clopen cut in M
+missing the initial centre. These two exclusions prove strict
+increase. `ChordChain.comparison` chooses the common limit and
+regular times. `ChildChain.toChordChain` applies to the earlier
+constructed examples with a common target on the limbs.
+
+`virtualComparison_of_chordChains` obtains
+`LevelGeometry.VirtualComparison` with constant one **conditional**
+on the following supply. For each boundary c labelled virtual with
+LG.vlevels c = some L and L.width bounded by some positive B, give
+a `ChordChain` whose source balls contain c arbitrarily late. The
+bounds serve only to specify which parameters require this supply.
+The theorem recovers the supplied tower via LG.vtower_eq. Existing
+`LevelGeometry.virtualTransfer` then applies under the same condition.
+
+### Focused checks
+
+No corresponding chain theorem was located in the pinned Tau Ceti
+index and available sources, Mathlib or GitHub Lean searches.
+Mathlib provides compact subsequences, closure and connectedness,
+the complex exponential kernel and trigonometric order lemmas.
+The local overlap, cut lifting and phase selection results supply
+the dynamical identities and comparison. No dependency changes.
+
+The short Lean 4.36 check used the existing local
+`.ci/ends436/lib/ThresholdBase.olean`, the source definitions of
+the dictionary and virtual comparison, and the new proof bodies.
+The previous ray, dynamical, satellite, parabolic and basin inputs
+were explicit hypotheses. All five examples passed, covering
+equality at the angle cutoff, small child orders, closure two steps
+later, even-index selection at prescribed regular times and a chain
+starting at −3/4. All 62 focused axiom reports used only `propext`,
+`Classical.choice` and `Quot.sound`. Normal imports and five more
+reports in the script remain unchecked. With a prepared checkout,
+after discussing any long checks, run
+
+```sh
+lake build Mlc.Research.PhaseSatelliteThreshold
+lake env lean scripts/check_phase_satellite_threshold.lean
+```
+
+### Next question for the actual virtual levels
+
+The dictionary's virtual label does not supply a chain. Its bounds
+on relative periods do not identify them with the child orders.
+If such an identification forces a child order ≤ 6, the criterion
+fails there. Density of constructed targets gives no chain through
+a prescribed c. This only obstructs the proposed method.
+
+Identify the actual return times and domains for a virtual level.
+Compare `Scales.annular_branch` in `FQcPhaseNest`, which maps a
+subannulus to a chosen round annulus, with the required target
+L.target k ∖ L.filled k. Determine which inclusions or pullback
+identities would relate them, then prove the marked-end and uniform
+fibre estimates for those actual maps. A choice of regular times
+alone makes no such identification.
+
+R236, VT and all five dynamical obligations remain open. Metrics
+are unchanged.
 
 ## Validation and stop rules
 
