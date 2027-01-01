@@ -5,22 +5,22 @@ This independent fork continues Dudko's Problem 4.4, as requested by its owner o
 
 * **Current plan:** [`problem44_continuation.md`](problem44_continuation.md).
 * **Branch:** `problem44/lean436-integration`, based on upstream `f2fe7b0d`.
-* The one-point cut criterion fails at 1/4. The new level-set method
-  allows cuts through the interior. `FQcLevelCuts` proves connectivity
-  for finite families and `FQcPhaseCuts` gives the comparison with
-  constant one. The cusp application has passed a conditional check.
-  See the tracked plan for the exact hypotheses and validation limits.
-* **Next step** — In a prepared environment check the research modules
-  and cusp example against their real imports. Identify actual cycle
-  multiplier disks with continuous coordinates on M, local constancy
-  away from each disk and at most one point of contact between distinct
-  disks. Use `CompatibleLevels.of_touching_disks`. Determine which
-  coordinates or additional ray pairs can distinguish parameters
-  remaining in the same attached limb. Do not assume trivial fibres,
-  shrinking or local connectivity at a general virtual centre.
-* The isolated Lean 4.36 compiler, cache and logs are in the ignored
-  directory `.ci/ends436/`. The latest local runners are `clipverify.py`,
-  `selectverify.py` and `chordinputs.py`.
+* On both attached limbs the original parent offset equals the
+  distance from the child's central multiplier to 1. For a child of
+  order two the offset is maximal. Any parent cut satisfying the
+  strict sphere barrier and containing such a target equals all M.
+  Bounded orders also obstruct thresholds tending to zero on both limbs.
+* Sufficiently close child centres and sufficiently small nearby
+  connected child cuts lie in the parent limb. A chosen chain can
+  have a common all-repelling target on every limb.
+* **Next step** — Test the original chord thresholds for supplied
+  chains. Propagate membership from child centres to later centres
+  by backward induction and then to their limit. Use the actual
+  cut membership in the comparison. The plan records the hypotheses
+  to check, including the sphere barrier and overlap.
+* Five examples and 44 axiom reports passed in the focused Lean 4.36
+  harness with explicit dynamical inputs. Full imports remain unchecked.
+  The local runner is `.ci/ends436/overlapverify.py`.
 * **Reuse:** the exact pins and selected source results are recorded in the plan.
   The migration machine kept its checked artifacts and resumable runner in
   `.ci/problem44-lean436-migration/`. Do not delete that directory or run `make clean`
@@ -31,9 +31,9 @@ This independent fork continues Dudko's Problem 4.4, as requested by its owner o
   any long build or broad audit before starting it. Do not repeat unchanged checks.
 * **Mathematical status:** R236 and VT remain open. None of the owner's five
   dynamical obligations is closed. Node states, verdicts and coverage are unchanged.
-* The owner authorized committing and pushing the end-correspondence work
-  to this branch in the fork. The later duality work was committed locally as
-  `e9858aa6` and the parameter disk work as `a57149f8`.
-  PRs and external messages remain out of scope.
+* The owner requested a commit and push. GitHub was verified at
+  `9402a68a`, including `e9858aa6` and `a57149f8`. The subsequent
+  period-two, satellite, density and overlap work is local. No PRs
+  or external messages.
 * **Upstream warning:** `MLC.yoccoz_theorem` in `Yoccoz/` is vacuous
   (`WT1.not_nonRenormalizable`). Do not use it.

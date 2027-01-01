@@ -836,13 +836,898 @@ lake build Mlc.Research.PhaseCuspComparison Mlc.Research.PhaseWakeObstruction
 lake env lean scripts/check_phase_cusp_comparison.lean
 ```
 
-The next question is whether the actual cycle multiplier disks admit
-such coordinates and satisfy the contact condition. The main cardioid
-coordinate alone cannot distinguish points in the same attached limb.
-Check what additional disk coordinates or landing pairs can separate a
-genuine virtual centre. A formal class label does not supply this step.
-R236, VT and all five dynamical obligations remain open. Metrics are
-unchanged.
+## A second multiplier disk and a joint fibre
+
+On the owner's request the branch was pushed through `9402a68a`,
+including `e9858aa6` and `a57149f8`. The advertised branch hash on
+GitHub matched local HEAD. The following work came after that push.
+
+### Joint separation
+
+`FQcDiskCoordinates.lean` defines `DiskCoordinate S` by a continuous
+map p from the closed unit disk into S and a continuous complex
+coordinate σ with σ(p(z)) = z, locally constant off the image of p.
+`DiskCoordinate.comparison` takes compact preconnected S in the plane,
+a centre c in S and any family of these coordinates. Distinct disk
+images must meet at most once. The only separation hypothesis is
+
+    ∀ x : S, (∀ i, (D i).coord x = (D i).coord c) → x = c.
+
+The real and imaginary parts and their negatives separate any two
+distinct coordinate values by a strict affine inequality. All affine
+cuts use `CompatibleLevels.of_touching_disks` followed by
+`comparison_at`. For every positive w this gives one strict connected
+nest at c with (ofReal (w k))⁻¹ ≤ extWidth volume (N.loops k) for
+every k. `DiskCoordinate.constant_on` shows that each coordinate
+collapses the other disk when they meet at most once.
+
+### The first period doubling
+
+`PeriodTwoDisk.lean` uses the actual quadratic family. Its two-cycle
+equation is z² + z + c + 1 = 0. The map interchanges the roots and
+the second iterate has derivative 4(c+1) at either root. The orbit
+has exact period two except at the collision c = −3/4. Attracting
+parameters and closedness give `PeriodTwo.param_mem` for p(u) = u/4 − 1
+when ‖u‖ ≤ 1.
+
+`PeriodTwo.coord` applies the repository's `cycleMap` to one chosen
+root. Wherever the cycle repels, `CycleRoot.iterate` and uniqueness
+give the same value at either point. Hence a local continuation proves
+local constancy there. On the closed disk the coordinate agrees with
+4(c+1). The error bound `CycleRoot.norm_sub_le` tends to zero at its
+boundary, including the double root. This proves continuity without
+requiring continuous global square-root selection.
+
+`PhaseHalfRootComparison.lean` gives the following results.
+
+* `disk_contact` and `disk_contact_unique` use real parts to show that
+  the two closed disks can meet only at −3/4. This parameter is both
+  p(1) and the main cardioid parameter for multiplier −1.
+  `cardioid_on_periodTwo` and `periodTwo_on_cardioid` give the constant
+  values −1 and 1 respectively.
+* `PeriodTwo.joint_fibre` proves that the coordinate pair (−1,1)
+  occurs only at −3/4. Outside both disks the fixed point with ray
+  rotation −1 has a ray of exact period two. A repelling two-cycle
+  with ray rotation 1 would also have a ray fixed by two doublings.
+  Its landing point is nonfixed, so its angle is nonfixed. Modulo 1
+  the only nonfixed possibilities are 1/3 and 2/3. They are interchanged
+  by doubling, so both must land at the fixed point, a contradiction.
+* `coordinate_alternative` proves that every parameter has either
+  first coordinate −1 or second coordinate 1. Otherwise its joint
+  fibre would miss both disks and be nonempty, proper and clopen in M.
+  Thus `periodTwo_fibre` identifies the joint fibre at (−1,u) with
+  the entire second-coordinate fibre whenever u ≠ 1.
+* `root_of_joint_collision` shows that a second point sharing the
+  values at p(u) must be outside the disk and u must be a nontrivial
+  root of unity. `comparison_on_periodTwo` assumes ‖u‖ ≤ 1 and either
+  u = 1 or u^m ≠ 1 for every positive m. For every L : LevelTower it
+  supplies one N : ConnectedNest MandelbrotSet (p u) with closure of
+  piece k+1 contained in piece k and L.modulus k ≤ extWidth volume
+  (N.loops k) for every k. `comparison_at_half_root` specializes to
+  −3/4. Both applications derive separation without a local
+  connectivity assumption.
+* `real_interval_same_coordinates` exhibits an actual obstruction.
+  On [−2, −5/4] both coordinates are −1. The interval lies in M by
+  `mem_mandelbrot_of_real` and meets the second disk only at −5/4.
+  Apply `eq_of_single_contact` to the function x ↦ ‖PeriodTwo.coord x + 1‖, then use `periodTwo_fibre`. No cuts obtained solely from
+  these two coordinates separate −5/4 from −2.
+
+### Search and focused validation
+
+The pinned Tau Ceti index and available sources, Mathlib and GitHub
+Lean searches for period-two multipliers, Mandelbrot retractions and
+joint separation yielded no ready-made global coordinate. The GitHub
+search also surfaced a conjecture statement for hyperbolicity, which
+supplies no retraction. No external dependency was introduced.
+Mathlib provides `Function.minimalPeriod_eq_prime`, `IsClopen.eq_univ`,
+linear half-spaces and coordinate projections. The local sources
+`FDynCycleContinuation`, `IndifferentCycle`, `CyclePortrait`, `RayPeriod`,
+`RealSlice` and `CardioidRetraction` supply the cycle and landing facts.
+`SatelliteRoot` already excludes simultaneous limiting values locally
+and gives connected neighbourhoods by other means. Its `newMap` uses
+a nearby cycle. The argument here treats both coordinates globally and
+does not invoke that neighbourhood result.
+
+The isolated Lean 4.36 runner `.ci/ends436/diskverify.py` compiled
+`FQcDiskCoordinates` with cached dependencies and passed four direct
+axiom reports. `ptverify.py` checked the research proof bodies and
+examples against source excerpts and explicit inputs. It passed 38
+reports, including some of the same foundation results. Every report
+used only `propext`, `Classical.choice` and `Quot.sound`.
+
+The conditional check takes the ray and turn functions as parameters.
+It assumes the repository statements for attracting membership, cycle
+continuation and period stability, the cycle map and root estimates,
+the two ray-period results, ray doubling and integer translation, and
+connectedness of M. The runner reads the signatures from the sources.
+Those inputs were not themselves validated by this test. The actual
+research modules use ordinary imports. The full Mathlib and dynamics
+cache is absent, so those imports, the 63 reports in the tracked script
+and aggregate integration remain unchecked. The script tests −1,
+the need for both coordinates, and equal values at distinct endpoints.
+
+In a prepared checkout, after discussing any long check, run
+
+```sh
+lake build Mlc.Foundations.FQcDiskCoordinates Mlc.Research.PhaseHalfRootComparison
+lake env lean scripts/check_phase_half_root.lean
+```
+
+## Local satellite cuts and the closed period-two disk
+
+### What the local multiplier maps give
+
+Fix an exact period n ≥ 1 cycle at c with multiplier l a primitive
+root of unity of order q ≥ 2. The repository's `exists_satellite`
+gives one local continuation ζ, a second multiplier μ and radii r,R.
+Use the old coordinate σ = cycleMap ζ n and the coordinate τ of
+`SatelliteRoot.lean`. On the attached limb T, τ is the new cycle map.
+Off T it equals 1. The old multiplier is λ(x) = (f_x^n)'(ζ(x)).
+The parameters in T satisfy ‖λ‖ > 1 and σ = l in the local chart.
+
+The proof of `exists_open_connected_of_satellite` already produced
+connected traces, then discarded the coordinate description. The
+refactor retains the old theorem with its original type. For fixed
+satellite data, `Satellite.small_cuts` produces arbitrarily small
+ρ in (0,r) with the following properties.
+
+* `Satellite.Isolates` says that the joint fibre of (l,1) in the
+  closed ρ-ball is the centre alone. The two isolated multiplier
+  values handle the nonrepelling cases. In the remaining case
+  `Satellite.eventually_not_both` excludes simultaneous ray rotations.
+* There is a Δ > 0 such that **every** 0 < δ < Δ works. The cut in M
+  is the intersection of the open ρ-ball with the inverse image of
+  the open δ-ball about (l,1) under (σ,τ), using the maximum metric.
+  It is relatively open, contains c and is preconnected. The existing
+  open-map and clopen-fibre argument proves this for each δ.
+* Its frontier in M equals `Satellite.cutEdge`. Inside the ρ-ball
+  the old part has ‖λ‖ ≤ 1 and dist(λ,l) = δ. The new part lies in T,
+  has ‖μ‖ ≤ 1 and dist(μ,1) = δ. These parts are disjoint. Compactness
+  of the cutoff sphere and δ < Δ exclude that sphere even from the
+  closure of the cut. Elsewhere both coordinates are locally constant
+  away from the centre and the two nonrepelling loci. For the reverse
+  inclusion, move the multiplier along the open segment toward its
+  central value. Nearby points remain in the closed unit disk and
+  enter the strict δ-ball. Openness of the local multiplier map lifts
+  them into every neighbourhood, staying in T for the second part.
+
+This gives connected pieces without claiming that each part of the
+frontier is connected. No global period-four chart, injectivity of
+the multipliers or inverse branch at a critical point is required.
+
+### Width comparison and the real interval
+
+`Scales.exists_nest_between_with` and `comparison_of_pieces` preserve a
+predicate on each chosen open piece. The previous theorems follow by
+taking that predicate to be True. `PhaseSatelliteComparison.lean` uses
+`Satellite.IsCutPiece` to retain the trace and relative frontier when
+lifting cuts to plane neighbourhoods. `Satellite.comparison_at` works
+at any prescribed times with nonzero parameter derivative, for any
+positive sequence of upper bounds on both cut radii and any LevelTower.
+Each protected critical-orbit domain lies inside the chosen piece, which
+lies in its parameter disk. `comparison_of_satellite` chooses regular
+times and a single set of local satellite data for the entire nest.
+
+At c = −5/4 the period-two point has exact period two and multiplier −1.
+`comparison_at_period_doubling` applies with n = q = 2, giving a local
+cycle of period four. `Satellite.tau_ne_one_of_periodTwo` shows that τ
+differs from 1 at every other point in the old period-two fibre of −1
+in the chosen closed ball. The test `comparison_and_separation` finds
+such a real parameter inside **each** selected piece with both old
+global coordinates equal to −1. This resolves the earlier obstruction
+at the centre. It does not separate every pair of points in the interval.
+
+`comparison_on_closed_periodTwo` assumes only ‖4(c+1)‖ ≤ 1 and a tower
+L. It gives one N : ConnectedNest MandelbrotSet c with
+
+    ∀ k, closure (N.piece (k+1)) ⊆ N.piece k ∧
+      L.modulus k ≤ extWidth volume (N.loops k).
+
+For a nontrivial root of unity take its exact order and use the local
+satellite result. For multiplier 1 or a non-root of unity use
+`comparison_on_periodTwo`. The script also tests multiplier i.
+
+### Search, checks and remaining gap
+
+The pinned Tau Ceti index and available sources, Mathlib and GitHub
+Lean searches for satellite multipliers, connected inverse images and
+sublevel frontiers gave no ready-made satellite cut theorem. Mathlib's
+`frontier_lt_subset_eq` requires global continuity. The proof uses
+continuity on a closed neighbourhood, `mem_closure_iff`,
+`segment_subset_closure_openSegment` and
+`Convex.openSegment_closure_interior_subset_interior`. The local sources
+`SatelliteCycle`, `SatelliteRoot` and `IndifferentCycle` supply the two
+coordinates, isolated values, exclusion and open-map argument. The
+proof reuses that argument in place. No dependencies or pins changed.
+
+In the isolated Lean 4.36 cache, `localverify.py` rechecked the changed
+foundation modules and downstream disk comparisons, reusing unchanged
+artifacts. Seven direct axiom reports passed. `satverify.py` checked the
+satellite proof bodies, the preserved neighbourhood theorem, the width
+applications and examples with 28 reports, some overlapping the seven.
+The only axioms reported were `propext`, `Classical.choice` and
+`Quot.sound`. A subsequent edit changed one word in a docstring.
+
+The latter check is conditional. It includes source excerpts for the
+definitions, the open-map and fibre arguments and the preceding disk
+proofs. It takes the ray data and dynamical facts listed in the previous
+section as inputs, plus multiplier analyticity and openness, satellite
+existence, the simultaneous-rotation exclusion and the existing local
+coordinate laws. It does not audit the proofs of those inputs. The
+normal Mathlib and dynamical imports are uncached. The 40 reports under
+the real imports, the aggregate and full integration remain unchecked.
+In a prepared checkout, after discussing any long check, run
+
+```sh
+lake build Mlc.Foundations.FQcDiskCoordinates Mlc.Research.PhaseSatelliteComparison
+lake env lean scripts/check_phase_nest.lean
+lake env lean scripts/check_phase_cuts.lean
+lake env lean scripts/check_phase_half_root.lean
+lake env lean scripts/check_phase_satellite.lean
+```
+
+Next consider roots tending to a different centre c. A local cut at
+a root is useful at c only when it actually contains c. Compare the
+joint coordinate distance at c to the minimum on the cutoff sphere.
+Establishing this at arbitrarily small scales for a genuine virtual
+chain is a separate dynamical problem. None of the comparison theorems
+constructs the required virtual tower or identifies regular times
+with its return times. R236, VT and the five obligations remain open.
+No progress metrics changed.
+
+## Connected cuts at limits of satellite roots
+
+### What the comparison needs at an individual target
+
+In `PhaseSatelliteLimits.lean`, `SatelliteLimits.Root` records an exact
+period n ≥ 1 cycle with multiplier l of order q ≥ 2, its parameter a ∈ M
+and local satellite data. `root_of_cycle` derives the last two items
+from the cycle hypotheses. Write d(y) for `Satellite.offset`, the distance
+from (σ(y),τ(y)) to (l,1) in the maximum metric. The multipliers and
+their rotation coordinates can differ at repelling cycles.
+
+For x ∈ M and 0 < ρ < r, `Root.Gap ρ x` requires |x−a| < ρ and
+d(x) < d(y) at every y ∈ M with |y−a| = ρ. With d(x) < ε this is
+equivalent by `Root.gap_iff` to the existence of a threshold 0 < δ < ε
+putting x inside the cut and satisfying δ < d(y) on that sphere.
+`Satellite.exists_threshold` uses compactness and continuity on the
+sphere, treating the empty sphere separately. `Satellite.cut_of_barrier`
+retains the connected trace and exact relative frontier for each such
+threshold. Isolation of the centre is used to produce examples at the
+roots. The test at x does not require isolation.
+
+`RecurrentCuts x` asks for this strict comparison for every k with
+n,q > k and ρ,d(x) < 1/(k+1). It makes no assertion about connectedness.
+`RecurrentCuts.exists_piece` takes a sufficiently late test so that twice
+the source radius is below the requested size, and lifts the relative
+cut to an open plane piece. `LimitPiece` records the centre in the piece,
+the two radii, the threshold inequalities, the exact trace containing x
+and its relative frontier. `RecurrentCuts.comparison_at` fits the protected
+orbit domains at any given times with nonzero parameter derivative.
+`RecurrentCuts.comparison` chooses regular times and gives, for every
+LevelTower L, a ConnectedNest N of M at x with
+
+    ∀ k, LimitPiece x k (N.piece k) ∧
+      closure (N.piece (k+1)) ⊆ N.piece k ∧
+      L.modulus k ≤ extWidth volume (N.loops k).
+
+### Which limits pass the test
+
+Let X be `SatelliteLimits.locus`, the closure in M of the actual root
+parameters. `residual_comparison` proves that a single residual set in
+X has all periodic cycles repelling and satisfies the displayed conclusion
+for every L. Here residual refers to Baire category relative to X. The
+following arguments establish density and give concrete instances.
+
+* `Root.exists_near` uses openness of the new multiplier at value 1
+  to hit primitive roots exp(2πi/q') for arbitrarily large q'. At these
+  distinct parameters the new cycle has exact period nq. Repeating this
+  once gives `exists_large_near`, with both period and order arbitrarily
+  large in every relative neighbourhood in X.
+* A successful threshold works throughout its open cut. At a root the
+  joint offset vanishes and an isolating radius makes the offset positive
+  on the sphere. Thus each scale test is relatively open and dense in X.
+  Their countable intersection gives `residual_cuts`.
+* At a root the old cycle is parabolic for the nq iterate. Every point
+  fixed by an iterate of positive length p < n lies off this cycle by
+  minimal period, so `ParaPt.repelling` applies. For fixed p and a fixed
+  compact ball in the dynamical plane this strict repulsion condition is
+  open by joint continuity and compactness. Intersect over p and integer
+  ball radii to obtain `residual_allRepelling`. Compactness of X gives
+  `dense_limits` by Baire. These limits differ from every satellite root.
+* The focused script extracts convergent centres from a nest. It also
+  finds such a limit in every neighbourhood of −5/4. Repulsion at the
+  explicit period-two point gives ‖4(x+1)‖ > 1, outside the closed disk
+  covered by the previous result.
+
+### Reuse and validation
+
+The pinned Tau Ceti index, available sources and GitHub Lean searches for
+satellite multipliers, Baire category and local connectivity gave no
+matching dynamical theorem. Mathlib supplies the compact minimum,
+primitive roots of unity, minimal period along an orbit, compact
+quantification, countable intersections and the Baire theorem for
+complete metric spaces. `ParabolicNear.exists_root_near` treats a
+multiplier-one cycle. The new proof uses its exponential limit argument
+with the satellite multiplier. `FastSatellite` uses additional tuning
+and copy hypotheses. No correspondence to those copies is assumed here.
+
+The isolated Lean 4.36 runner `.ci/ends436/limverify.py` checked the
+refactored cut proof, the new proof bodies and both examples with explicit
+dynamical inputs. All 36 requested reports in this conditional check
+listed only standard Lean axioms. As in the previous check, ray and
+satellite facts are inputs. This runner additionally takes the existing
+`ParaPt.repelling` and `continuous_iterate_joint` statements as inputs.
+It does not check the dynamical imports or audit those input proofs.
+The tracked script requests 39 reports including the three real
+declarations omitted from the conditional audit. In a prepared environment
+after discussing any long check, also run
+
+```sh
+lake build Mlc.Research.PhaseSatelliteLimits
+lake env lean scripts/check_phase_satellite.lean
+lake env lean scripts/check_phase_satellite_limits.lean
+```
+
+Convergence of an arbitrary prescribed sequence gives no estimate relative
+to its cut radii. The Baire argument chooses roots afresh at each scale.
+It gives no assertion about a specified virtual parameter or its return
+times. The next result below locates X on the boundary. Obtaining
+the strict comparison along a prescribed virtual chain remains open.
+
+## Boundary of the satellite locus
+
+### Results and proof
+
+`MultiplierBoundary.mem_frontier` in `Mlc/Research/MultiplierBoundary.lean`
+is independent of quadratic dynamics. Let S ⊆ ℂ be compact and c ∈ S.
+Suppose f is analytic on a ball of positive radius about c, sends its open
+subsets to open sets, and ‖f(c)‖ = 1. Assume a coordinate σ on S is
+continuous in that ball, agrees with f at unit values and is locally
+constant relative to S wherever ‖f‖ > 1. Then c ∈ frontier S.
+
+If c were interior, take a small closed ball inside S. Analytic isolation
+and openness allow the central fibre to miss its sphere. Compactness then
+gives a multiplier ball about l = f(c) disjoint from the sphere image and
+covered by the open parameter ball. Pick an exterior multiplier in this
+ball and a lift with rotation value v. Let J be the multiplier image of the
+closed rotation fibre of v in the compact parameter ball. It is closed.
+Every exterior point of J in the multiplier ball is interior to J by local
+constancy and openness, since no lift can be on the cutoff sphere.
+
+For small t > 0 choose the exterior multiplier (1+t)l. For unit w close
+to l, the disk of radius t centred at (1+t)w contains (1+t)l, lies in the
+multiplier ball and stays strictly outside the unit circle. Connectedness
+puts the entire disk in J. Its point of contact w belongs to J by
+closedness, hence w = v. This applies both to l and to a distinct w
+obtained by a small rotation, a contradiction. There is no univalence
+or smoothness assumption on the parameter set.
+
+`Mlc/Research/PhaseSatelliteBoundary.lean` applies this as follows.
+
+* `mem_frontier_of_neutral_ne_one` uses continuation at exact period,
+  the open old multiplier and `cycleMap`. Membership in M follows from
+  attracting parameters and closedness. In particular every satellite
+  root lies in frontier M.
+* `Root.parabolic`, extracted from the proof of `Root.repelling_below`
+  in `PhaseSatelliteLimits.lean`, takes the iterate n q. Conversely
+  `exists_root_near` approximates any `ParaPt` by periodic points with
+  nontrivial root-of-unity multiplier. Its iterate need not be minimal.
+  `root_of_iterate` passes to the exact period d. If n = dk, then u at
+  period d satisfies u^k ≠ 1 and u^(kq) = 1. Its exact order is at least
+  two. This gives `closure_parabolic_eq`, an equality of closures in ℂ.
+* `mem_frontier_of_neutral` needs only n ≥ 1, (f_c)^[n](z) = z and
+  ‖((f_c)^[n])'(z)‖ = 1. Multiplier one follows by the closure argument.
+  Otherwise the exact-period multiplier is still unit and differs from one.
+* `image_locus` identifies the image in ℂ of the relative closure X in M
+  with the closure of the parabolic parameters. `locus_subset_frontier`
+  gives the requested inclusion. `RecurrentCuts.mem_locus` takes centres
+  approaching the target, so `RecurrentCuts.mem_frontier` holds at each
+  individual target. `closure_repelling_cuts` identifies the relative
+  closure of the all-repelling parameters passing the cut test with X.
+
+### Reuse and checks
+
+Searches in the pinned Tau Ceti index and available sources, Mathlib and
+GitHub Lean sources for boundary criteria at neutral cycles and density
+of satellite roots found no ready-made implication. Mathlib provides
+analytic isolated zeros, connected propagation via
+`IsPreconnected.subset_of_closure_inter_subset`, compact images,
+primitive roots and the closed-embedding closure identity. Locally,
+`IndifferentCycle` and `FDynCycleContinuation` provide the rotation and
+multiplier laws. The open-map argument in `subset_of_openMap` works on
+the nonrepelling side. Here the two tangent disks use the exterior.
+`ParabolicNear.mem_closure_compl_of_parabolic` applies at multiplier one
+over the exact period. The stronger closure comparison uses that file's
+`exists_root_near` and `PrimitiveCycle.norm_deriv_iterate_mul`.
+The pins and dependencies are unchanged.
+
+The isolated Lean 4.36 compiler checked `MultiplierBoundary.lean` with
+its actual imports. The ignored runner `.ci/ends436/frontierverify.py`
+then checked the dynamical proof bodies and examples with the previous
+explicit inputs plus `exists_root_near` and `norm_deriv_iterate_mul`.
+All 21 requested reports in that run used only `propext`,
+`Classical.choice` and `Quot.sound`. Examples cover −5/4, the whole
+period-two circle including −3/4, the cusp 1/4, and distinct boundary
+points with only repelling cycles and the comparison for every tower
+arbitrarily close to each parabolic parameter. The dynamical import graph
+and the ten input reports in the tracked script remain unchecked.
+After discussing any long run, use a prepared checkout to run
+
+```sh
+lake build Mlc.Research.PhaseSatelliteBoundary
+lake env lean scripts/check_phase_satellite_limits.lean
+lake env lean scripts/check_phase_satellite_boundary.lean
+```
+
+## The satellite closure is the whole boundary
+
+### Statement and scope
+
+`PhaseSatelliteDensity.lean` establishes the reverse inclusion.
+In namespace `MLC.Quadratic.SatelliteLimits`, the following equalities
+use closure and frontier in the plane.
+
+    image_locus_eq_frontier
+      Subtype.val '' locus = frontier MandelbrotSet
+    closure_roots_eq_frontier
+      closure (range fun A : Root => (A.base : ℂ)) = frontier MandelbrotSet
+    closure_parabolic_eq_frontier
+      closure {c : ℂ | ∃ z n, ParaPt c z n} = frontier MandelbrotSet
+    closure_repelling_cuts_eq_frontier
+      closure (Subtype.val '' {x : MandelbrotSet | RecurrentCuts x ∧ AllRepelling x})
+        = frontier MandelbrotSet
+
+`locus_eq_frontier` identifies the corresponding set in M.
+`residual_frontier_comparison` transfers the previous Baire theorem to
+the entire boundary viewed as a subspace of M. On a single residual set,
+every periodic cycle repels and **for every LevelTower L** there exists
+a ConnectedNest N at the parameter x with
+
+    ∀ k, LimitPiece x k (N.piece k) ∧
+      closure (N.piece (k+1)) ⊆ N.piece k ∧
+      L.modulus k ≤ extWidth volume (N.loops k).
+
+The residual quantifier is relative to the boundary. It gives neither a
+pointwise theorem for every boundary parameter nor a measure statement.
+The density of attracting parameters below concerns neighbourhoods of
+boundary points. It makes no assertion about density inside M.
+
+### Neutral multipliers and persistence
+
+`neutral_mem_locus` assumes only a positive iterate fixing z and a unit
+multiplier at z. For multiplier one use the parabolic closure theorem.
+Otherwise continue the fixed point of this iterate. Its multiplier is open
+near the parameter. In the image of every sufficiently small ball, approximate
+the unit value by exp(2πi a) with a rational and exclude 1. Its order is the
+denominator of a. Apply `root_of_iterate` to account for a possible shorter
+period.
+
+For fixed n ≥ 1 the attracting locus of the n-th iterate is open by
+continuation and lies in M. Its closure is contained in the projection
+of a compact set of pairs (parameter, periodic point) with multiplier of
+norm at most one. Parameters have norm at most 2, and the elementary
+escape bound excludes periodic points of norm greater than 3. At a
+frontier point of this open locus the limiting multiplier must have
+norm one. Hence `frontier_attracting_subset` places that frontier in
+the satellite closure. By `attracting_persists`, on a preconnected set
+disjoint from the closure the fixed iterate either has an attracting
+point everywhere or nowhere. A disk meeting the boundary and avoiding
+the closure therefore has no attracting cycles of any period.
+
+### Why such a disk is impossible
+
+`CriticalReturn.lean` rules it out without using ray impressions, a
+boundary extension, or density of hyperbolicity as a hypothesis. Put
+P_n(x) = f_x^[n](0).
+
+1. For ‖x‖ ≤ 3 and n ≥ 1, `return_lower` gives
+   1 ≤ 64^n ‖P_n(x)‖ if no fixed point of the n-th iterate attracts.
+   Indeed, a smaller return has norm below r/2 for r = 1/(4·8^n).
+   The critical orbit through time n stays in the disk of radius 3,
+   since a larger value at least doubles at every step. For ‖z‖ ≤ r
+   the error through step k ≤ n is at most 8^k r, so the perturbed
+   orbit stays in the disk of radius 4. The critical first factor in
+   the derivative is bounded by 2r and all later factors by 8. The
+   return is 1/2-Lipschitz on the closed r-disk and maps it to itself.
+   Banach's theorem supplies an attracting fixed point, a contradiction.
+2. Let c be on the boundary and choose an escaping parameter b with
+   d = |b−c| < min(ε,1)/4. The closed 2d-disk at b lies inside the
+   requested neighbourhood and satisfies ‖x‖ ≤ 3. Continuity at b gives
+   a small circle of radius e < d on which some fixed iterate has norm
+   greater than 3. After e is chosen, set B = (d/e)^16. Doubling brings
+   all these orbits above B+1 by a common step m. Each of the next m
+   steps multiplies the norm by at least B. For n = 2m the inner circle
+   satisfies ‖P_n(x)‖ > 2(d/e)^(8n).
+3. If the neighbourhood had no attracting parameter, the function
+   F(x) = ((x−b)/(c−b))^(8n) P_n(x) would have no zero on that closed
+   annulus by step 1. On the inner circle ‖F‖ > 2 by step 2. On the
+   outer circle ‖F‖ ≥ 2^(8n)/64^n > 2. But ‖F(c)‖ ≤ 2 since c ∈ M.
+   Maximum modulus for 1/F contradicts these inequalities. This proves
+   `CriticalReturn.exists_attracting_near` and completes the reverse
+   inclusion using `no_attracting_on_disk`.
+
+### Search and focused validation
+
+The pinned Tau Ceti index and available sources, Mathlib and GitHub Lean
+searches for density of parabolic parameters, critical returns, attracting
+cycles and roots of unity gave no ready-made boundary density theorem.
+The available Montel results concern bounded families. The proof instead
+uses Mathlib's `Complex.isPrimitiveRoot_exp_rat`, `Rat.denseRange_cast`,
+`Convex.lipschitzOnWith_of_nnNorm_deriv_le`,
+`ContractingWith.exists_fixedPoint'`, and
+`Complex.exists_mem_frontier_isMaxOn_norm`. Local inputs include the
+escape characterization in `MandelbrotCompact`, the chain rule and
+`differentiable_phaseParameter` in `FFormIterate`, the cycle continuation
+and the previous satellite results. No pins or dependencies changed.
+
+The isolated Lean 4.36 runner `.ci/ends436/densityverify.py` checked the
+critical-return proofs with the actual definitions and relevant proof
+bodies extracted from the local modules. They require no assumed ray or
+cycle data. The density application was checked with the same explicit
+dynamical inputs as the preceding boundary check. It relies in particular
+on cycle continuation, multiplier analyticity and openness, attracting
+membership in M and joint continuity of iteration. Its checks use the
+statements of these results, without rechecking their proofs.
+
+All four focused examples passed. They cover −2 on the boundary, arbitrarily
+large periods and rotation orders near −2, all unit period-two multipliers,
+and all-repelling comparison parameters arbitrarily close to any boundary
+point. All 30 reports from the focused run listed only `propext`,
+`Classical.choice` and `Quot.sound`. The ignored log reader initially
+missed the apostrophe in the fixed point theorem name. The corrected
+parser checked the original successful compiler output. The real imports
+and five additional input reports in the tracked script remain unchecked.
+The local Mathlib aggregate is absent. After discussing any long checks,
+run in a prepared environment
+
+```sh
+lake build Mlc.Research.CriticalReturn Mlc.Research.PhaseSatelliteDensity
+lake env lean scripts/check_phase_satellite_density.lean
+```
+
+## Multiplier tests and limits of successive satellites
+
+`Mlc/Research/PhaseSatelliteMultipliers.lean` treats a specified x in M
+and a supplied sequence of charts. It also constructs sequences with
+a common good target. The construction is free to choose the children.
+
+### An individual parameter
+
+* `Window` consists of a satellite chart A, a source radius 0 < ρ < A.r
+  and a threshold 0 < δ ≤ 1 strictly below the joint offset at every
+  point of M on the sphere of radius ρ about A.base. `Root.exists_window`
+  makes both numbers arbitrarily small at any root. It provides no
+  uniform lower bound on δ.
+* Write u for the multiplier at the root, w for the old multiplier at
+  x, and v for the new multiplier there. Define
+  `cost p a z = dist z a + 2 * rootRadius p z`.
+  A sufficient condition is dist(x,A.base) < ρ together with
+  `cost n u w < δ` off the attached limb or `cost (n*q) 1 v < δ`
+  on the limb. The limb is precisely `limbSet` from `SatelliteRoot`.
+  On it the old rotation coordinate is u. On its complement the second
+  coordinate is 1. These are the two implications in `Root.RawBound`.
+* In `cycleMap_lt` the nonrepelling case uses the actual multiplier
+  and zero error. In the repelling case the cost bound implies
+  `rootRadius ≤ 1`, so `CycleRoot.norm_sub_le` and the triangle
+  inequality apply. For the new cycle `Root.offset_lt` chooses an
+  actual point of exact period nq, identifies its derivative via
+  `Satellite.multiplier` and uses `Satellite.newMap_eq`.
+  `Window.Fits.mem_cut` and `Window.Fits.gap` give membership and
+  strict separation from every point of the sphere.
+* A stronger test `Window.Close` avoids any limb decision. In addition
+  to the radius condition it requires both
+  `32 n |w−u| < δ²` and `32 nq |v−1| < δ²`. For |a| = 1,
+  log(max(1,|z|)) ≤ |z−a|. With p ≥ 1 and 0 < δ ≤ 1, the scalar
+  bound gives |z−a| < δ/2 and rootRadius < δ/4. The factor 32 is
+  sufficient. No optimality is claimed.
+* `Window.comparison_at` assumes ρ tends to zero and `Fits` holds
+  infinitely often. For any times with nonzero slopes and any
+  `LevelTower` it gives scales at those times and a connected nest
+  with `L.modulus k ≤ extWidth volume (N.loops k)`. At level k some
+  supplied index i ≥ k gives the exact cut and relative frontier of
+  the piece via `Root.lift_cut`. This is a cofinal choice of indices,
+  without requiring strict increase, growth of periods or orders, or
+  a particular rate for δ. `Window.comparison` uses frequent `Close`
+  and chooses regular times.
+
+### Sequences constructed from a first root
+
+`PhaseSatelliteLimits.lean` now retains the point chosen in the
+attachment argument. `Root.exists_child_near` supplies a `Root.Child`
+B with B.n = A.n * A.q, a new point in A's chart that is the old
+point of B, and equality of the corresponding multipliers. Its
+rotation order can exceed any given bound. The old `Root.exists_near`
+signature is preserved.
+
+`Root.exists_chain` starts at any A, takes any positive ε and any
+sequence b of natural numbers, and constructs windows W and x in M.
+The initial root is A, dist(x,A.base) < ε, every successive pair
+satisfies `Root.Child`, and the order at step k+1 exceeds b(k).
+The centres converge to x. All periodic points at x are repelling.
+Both scalar tests hold at x at every step.
+
+Continuity gives a neighbourhood of the current centre passing both
+tests. Since the current period exceeds k, every point fixed by the
+positive iterate k is repelling there. Repulsion persists locally by
+`isOpen_repelling_on_ball` and the bound of 3 on periodic points in M.
+For k = 0 there is no repulsion condition. Choose the next root and
+its entire closed source ball in M in this neighbourhood. The balls
+are nested compact sets and shrink to a common point. The estimates
+survive at the limit because they hold strictly on each next closed
+ball. `ChildChain.comparison` uses the same sequence for every tower.
+
+`closure_chain_limits` identifies the plane closure of these
+all-repelling targets with the entire Mandelbrot boundary for each b.
+The forward inclusion follows from recurrent cuts. For the reverse
+inclusion approximate every satellite root by a chain limit and use
+`closure_roots_eq_frontier`. No conclusion about a prescribed
+combinatorial itinerary or about renormalizability follows here.
+
+### Search and validation
+
+Searches of the pinned Tau Ceti index and available sources, Mathlib
+and GitHub Lean sources found no ready-made variable-chart test.
+The local `IndifferentCycle` bound and the fixed-chart argument in
+`SatelliteRoot.tendsto_newMap` supply the rotation estimate. The new
+work compares it with each individual sphere threshold. Mathlib
+supplies the logarithm and square-root inequalities and compact
+intersection of nested closed sets. Dependencies and pins are unchanged.
+
+The cached Lean 4.36 runner `.ci/ends436/multiplierverify.py` checked
+the revised limit proofs, boundary and density proofs and new module
+with the existing explicit dynamical inputs. All four tests passed
+in this harness, covering both limb branches separately, the root
+and a chain starting at −5/4 with successive orders exceeding 2^k.
+Its limit lies outside the closed period-two disk. All 45 focused
+reports used only `propext`, `Classical.choice` and `Quot.sound`.
+The runner checks proofs against supplied statements for the ray,
+cycle, satellite and parabolic results. The full imports and the
+nine additional input reports in the tracked script remain unchecked.
+After discussing long checks, use a prepared environment to run
+
+```sh
+lake build Mlc.Research.PhaseSatelliteMultipliers
+lake env lean scripts/check_phase_satellite_limits.lean
+lake env lean scripts/check_phase_satellite_boundary.lean
+lake env lean scripts/check_phase_satellite_density.lean
+lake env lean scripts/check_phase_satellite_multipliers.lean
+```
+
+## Parameter distance and successive displacements
+
+`Mlc/Research/PhaseSatelliteDistance.lean` gives a numerical sufficient
+condition for a supplied sequence of charts. It also proves a restriction
+on the orders of any children passing that condition.
+
+### Estimates
+
+Write d = min(A.r, 1), p = A.n * A.q and let ρ and δ be the actual
+source radius and separating threshold of a `Window`. Then
+
+```text
+factor(m)  = (6^m + 1) / d
+safeRadius = min(ρ, d, δ² / (32 p factor(p)))
+```
+
+* The centre belongs to M, so every parameter in the open d-disk
+  has norm at most 3. For a periodic point of period m ≥ 1 the
+  entire orbit has norm at most 3 there by `CriticalReturn.periodic_bound`.
+  `multiplier_bound` uses the product formula to bound the multiplier
+  by 6^m, including outside M.
+* Both multipliers are analytic on the disk and have norm one at its
+  centre. For the new multiplier use a new periodic point away from
+  the centre and `mu_self` at the collision. Schwarz's lemma gives
+  `Root.old_dist_le` and `Root.new_dist_le`, bounding the errors by
+  factor(n) and factor(p) times the parameter distance. The longer
+  period controls both tests. `Window.close_of_dist_lt` puts the
+  relative open ball of radius safeRadius in `Close`, hence in the cut.
+  This estimate may be very small and makes no uniform claim about δ.
+
+### Supplied sequences and examples
+
+Let j(k) be the distance between centres k and k+1. For summable j,
+`tailLength W k` sums j from index k onwards. `Window.comparison_of_tail`
+assumes the centres tend to a supplied x, ρ tends to zero and the tail
+is strictly less than safeRadius infinitely often. It gives the width
+comparison with constant one for any regular times and tower, retaining
+the actual cuts from the supplied charts.
+
+`Window.Budget` takes any nonnegative bounds B with j(k) + B(k+1) ≤ B(k).
+Summing these inequalities proves summability and bounds each tail by
+j(k) + B(k+1). Completeness gives a limit in M. In particular
+`Window.comparison_of_children` needs only these inputs on W.
+
+* Each successive pair satisfies `Root.Child`.
+* j(k) + ρ(k+1) ≤ ρ(k) for all k.
+* j(k) + ρ(k+1) < safeRadius(k) infinitely often.
+
+The radii are nonincreasing. At successful steps the next radius is below
+1/p, and p is the next period, which grows at every step. Consequently
+the radii tend to zero. The theorem supplies a single limit and a
+connected nest comparison for every LevelTower. It makes no assumption
+of prior convergence or multiplier control at that limit.
+
+`PhaseSatelliteMultipliers.lean` now allows any positive cap on the
+next displacement plus the next radius in `Root.exists_chain_with`.
+The earlier `Root.exists_chain` keeps its signature. Taking safeRadius
+as the cap gives `Root.exists_chain_of_small_steps` from any initial
+root with arbitrary lower bounds on successive orders. This particular
+construction also gives all cycles repelling at the limit.
+
+### Limitation for bounded orders
+
+For a primitive q-th root u, q ≥ 2, `primitive_dist_lower` gives
+1 ≤ q |u−1| by summing the powers of u and bounding the chords with
+geometric sums. A child B has its central multiplier equal to the
+parent's new multiplier there. The two scalar tests at B therefore
+require 32 B.n < B.q, since δ ≤ 1. This applies even to j(k) alone
+being smaller than safeRadius(k) by `Window.order_of_jump`.
+
+In particular an order-two child fails that step. With eventually
+bounded orders and summable jumps, `Window.tail_obstruction` proves
+that the total remaining length is eventually at least safeRadius.
+This rules out the distance test along such a chain. It leaves open
+membership of the actual limit in the cuts, where displacements can
+cancel and only the active rotation coordinate matters.
+
+### Reuse and focused checks
+
+The pinned Tau Ceti index and available sources, Mathlib and GitHub
+Lean searches were checked for multiplier variation on a disk, satellite
+displacement estimates and chord bounds for complex roots of unity.
+The index lists Schwarz and Schwarz–Pick material. The local
+`BackwardOrbit` uses Mathlib's `Complex.dist_le_div_mul_dist_of_mapsTo_ball`,
+which supplies the required disk estimate directly. Mathlib also provides
+`dist_le_tsum_dist_of_tendsto`, `cauchySeq_of_summable_dist`,
+`Real.tsum_le_of_sum_range_le`, `IsPrimitiveRoot.geom_sum_eq_zero`
+and `geom_sum_mul`. No ready satellite criterion was found.
+
+The cached Lean 4.36 run in `.ci/ends436/distanceverify.py` checked
+the new proofs and the modified selection proof with the previous
+explicit dynamical inputs. Five focused examples passed, covering
+the relative ball, the collision, successful even steps, a chain
+starting at −3/4 and the order-two obstruction. The four earlier
+multiplier examples passed again. All 52 focused reports used only
+`propext`, `Classical.choice` and `Quot.sound`. Full imports and five
+additional input reports remain unchecked. After discussing long
+checks, use a prepared environment to run
+
+```sh
+lake build Mlc.Research.PhaseSatelliteDistance
+lake env lean scripts/check_phase_satellite_multipliers.lean
+lake env lean scripts/check_phase_satellite_distance.lean
+```
+
+## Parent and child rotation coordinates
+
+`Mlc/Research/PhaseSatelliteOverlap.lean` determines the original
+parent cut test on the two attached limbs. It also constructs witnesses
+and proves when parent limb membership follows automatically.
+
+### Continuation throughout the overlap
+
+Let A.Child B and let U be the intersection of the two open parameter
+disks. At B.base the strict spatial conditions in `NewPt` persist
+locally by continuity, and the fixed point equation comes from B.
+Thus A.μ and B.old agree near B.base. Analytic uniqueness on the
+convex intersection gives `Root.Child.multiplier_eq` on U. The parent
+centre is excluded from U. Otherwise B's longer cycle would have
+multiplier one there, contradicting repulsion off A's parabolic orbit.
+
+`Root.Child.exists_new_iterate` proves that somewhere on the old
+orbit of B there is a representative satisfying the parent's `NewPt`
+condition throughout U. Having such a representative is open by the
+same strict inequalities. If the orbit misses, choose one local
+continuation of a new point. Its separation from the finite orbit
+persists. All new points belong to one orbit, so the miss persists
+as well. Connectedness proves the claim. At a given parameter the
+representative may be different from B's marked point.
+
+`Root.Child.newMap_eq` identifies the parent's new rotation coordinate
+with the child's old one on M in U. For a nonrepelling cycle use the
+ordinary multipliers. In the repelling case use `Satellite.newMap_eq`,
+`CycleRoot.iterate` and uniqueness on the orbit.
+
+### Original cuts and the doubling obstruction
+
+Write x ∈ A.limb for membership in the existing `limbSet`.
+If x lies on both limbs, both disk memberships are automatic.
+`Root.Child.offset_on_limbs` and `cut_on_limbs` give
+
+```text
+A.chart.offset x = dist B.central 1
+x ∈ A.chart.cut ρ δ  ↔  dist x A.base < ρ  and  dist B.central 1 < δ
+```
+
+* The primitive chord estimate gives 1 ≤ B.q times the parent offset.
+  Thus eventually bounded child orders and thresholds tending to zero
+  eventually exclude any target lying on both limbs at all sufficiently
+  late steps, independently of the source radii or displacements.
+  This is `Root.eventually_miss_of_bounded_orders`.
+* For B.q = 2 the central multiplier is −1 and the offset is exactly 2.
+  This is the maximum anywhere on M in the parent disk. For ρ < A.r,
+  `Root.gap_iff_of_two` identifies the strict gap with containment of
+  all M in the open ρ-ball by connectedness and the intermediate
+  value theorem. This handles an empty cutoff sphere too. For ρ ≤ 1
+  even this is impossible since −2 and 0 belong to M.
+* No threshold δ ≤ 2 includes the order-two target. At any threshold
+  satisfying the original strict sphere barrier with ρ < A.r, a cut
+  containing it equals all M by `Root.cut_eq_univ_of_two`. These
+  statements concern this parent cut and assume both limb memberships.
+  They do not exclude different neighbourhoods, and the bounded-order
+  statement requires shrinking thresholds.
+
+### Supplying the limb hypotheses
+
+`Root.children_in_limb` shows that all sufficiently close child centres
+of a fixed parent belong to its limb. The neighbourhood depends on A.
+To prove this, cut off the parent disk at an interior radius and take
+a small disk about 1 missed by A.μ on that sphere. Fix the old rotation
+value at a nearby child and project its compact fibre in the closed
+source ball by A.μ. In the open unit disk the new cycle attracts, so
+the old one repels and its rotation is locally constant. Openness of
+A.μ makes the projected fibre relatively open in the intersection of
+the two disks. It is also relatively closed by compactness. The old
+cycle repels at the child by the period inequality, so this image
+meets the open cap even though the child's multiplier is on its rim.
+Connectedness and closure give 1 in the image. Its unique preimage
+is A.base, forcing the required rotation value.
+
+Parent limb membership is constant on any connected subset of M in U
+by `Root.Child.limb_iff`. In particular `Root.children_cuts_in_limb`
+places the entire connected child cut there if the centre displacement
+plus the child radius is sufficiently small. `Root.exists_common_limb`
+gives actual simultaneous witnesses. `Root.exists_chain_on_limbs`
+chooses a chain from any initial root with one all-repelling target on
+every limb, the exact offset formula and arbitrary lower bounds on
+successive orders. The construction chooses the children. It does
+not assert a common target for a prescribed sequence of doublings.
+
+### Reuse and validation
+
+Searches of the pinned Tau Ceti index and available sources, Mathlib
+and GitHub Lean sources found no satellite overlap or double-limb cut
+theorem. Mathlib supplies analytic uniqueness, reduction of periodic
+iterates modulo the period, the order-two root formula, connectedness
+and the intermediate value theorem. Local inputs include the orbit
+and continuation fields of `Satellite`, the portrait invariance used
+in `PeriodTwoDisk`, `PostCritical` for repulsion and the compact
+fibre and open mapping arguments of `IndifferentCycle` and
+`SatelliteRoot`. No dependency changes.
+
+The cached Lean 4.36 runner `.ci/ends436/overlapverify.py` checked
+the proof bodies in two parts with explicit dynamical inputs. In
+addition to the previous inputs it uses the statements of
+`inBasin_of_attracting` and `repelling_of_inBasin`. All five examples
+passed, covering the child centre, both threshold regimes, small gaps
+and a chain starting at −3/4. In the last example the initial order
+is two and subsequent orders can grow. All 44 focused axiom reports
+used only `propext`, `Classical.choice` and `Quot.sound`. Full imports
+and 17 additional input reports remain unchecked. After discussing
+long checks, use a prepared environment to run
+
+```sh
+lake build Mlc.Research.PhaseSatelliteOverlap
+lake env lean scripts/check_phase_satellite_overlap.lean
+```
+
+### Next question for supplied chains
+
+Try to derive the comparison from child-centre limb membership and
+the actual chord thresholds without the scalar multiplier estimates.
+Assume successive children, nested source balls with radii tending to
+zero, child centres in the parent limbs and child chords strictly
+below the corresponding parent thresholds. Test whether finite
+backward induction puts each later centre in every preceding limb
+and cut. Use the connected child cut and `Root.Child.limb_iff` to
+propagate membership. At the limit check the source sphere barrier,
+exclusion of the parent centre and preservation of the strict chord
+test. Generalize the piece selection to use actual cut membership.
+Identify what a prescribed virtual itinerary still has to supply,
+including the relation to tower returns.
+
+R236, VT and all five obligations remain open. Metrics are unchanged.
 
 ## Validation and stop rules
 

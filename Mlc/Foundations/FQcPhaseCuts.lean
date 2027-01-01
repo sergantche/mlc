@@ -12,6 +12,40 @@ to cross an interior component of S along an arc.
 
 open Set Metric Topology Filter MeasureTheory MLC.Research
 
+namespace MLC.Foundations.Form.PhaseDisk
+
+/-- Fit the protected critical-orbit disks inside prescribed open pieces
+at any regular times. Retain the geometric description Q of each piece. -/
+theorem comparison_of_pieces {S : Set ℂ} {c : ℂ} (Q : ℕ → Set ℂ → Prop)
+    (hpiece : ∀ k, ∀ ε : ℝ, 0 < ε → ∃ U : Set ℂ, IsOpen U ∧ c ∈ U ∧
+      U ⊆ ball c ε ∧ IsConnected (U ∩ S) ∧ Q k U)
+    (time : ℕ → ℕ) (hne : ∀ k, slope c (time k) ≠ 0)
+    (w : ℕ → ℝ) (hw : ∀ k, 0 < w k) :
+    ∃ (D : Scales c) (N : ConnectedNest S c), D.time = time ∧ ∀ k,
+      Q k (N.piece k) ∧ D.domain k ⊆ N.piece k ∧ N.piece k ⊆ ball c (D.radius k) ∧
+      closure (N.piece (k+1)) ⊆ N.piece k ∧
+      (ENNReal.ofReal (w k))⁻¹ ≤ extWidth volume (N.loops k) := by
+  let P (k : ℕ) (r d : ℝ) := ∃ U : Set ℂ, IsOpen U ∧ ball c d ⊆ U ∧
+    U ⊆ ball c r ∧ IsConnected (U ∩ S) ∧ Q k U
+  have hP (k : ℕ) (ε : ℝ) (hε : 0 < ε) :
+      ∃ r d : ℝ, 0 < r ∧ r < ε ∧ 0 < d ∧ d ≤ r ∧ P k r d := by
+    obtain ⟨U, ho, hc, hu, hn⟩ := hpiece k (ε / 2) (half_pos hε)
+    obtain ⟨δ, hd, hδ⟩ := Metric.isOpen_iff.mp ho c hc
+    exact ⟨ε / 2, min δ (ε / 2), half_pos hε, half_lt_self hε, lt_min hd (half_pos hε),
+      min_le_right _ _, U, ho, (ball_subset_ball (min_le_left _ _)).trans hδ, hu, hn⟩
+  obtain ⟨D, ht, hd⟩ := exists_scales_within time hne (fun k => Real.exp (2 * Real.pi / w k))
+    (fun k => Real.one_lt_exp_iff.mpr (div_pos (by positivity) (hw k))) P hP
+  have enlarge (k : ℕ) : ∃ U : Set ℂ, IsOpen U ∧ D.domain k ⊆ U ∧
+      U ⊆ ball c (D.radius k) ∧ IsConnected (U ∩ S) ∧ Q k U := by
+    obtain ⟨d, hd', ⟨U, ho, hu, hb, hn⟩, he, herr⟩ := (hd k).2
+    exact ⟨U, ho, (D.domain_subset_gap k hd' (by rw [ht]; exact he)
+      (by rw [ht]; exact herr)).trans hu, hb, hn⟩
+  obtain ⟨N, hn⟩ := D.exists_nest_between_with Q enlarge
+  exact ⟨D, N, ht, fun k => ⟨(hn k).1, (hn k).2.1, (hn k).2.2.1, (hn k).2.2.2.1,
+    (D.reciprocal_le_of_ratio k (hw k) (hd k).1.ge).trans (hn k).2.2.2.2⟩⟩
+
+end MLC.Foundations.Form.PhaseDisk
+
 namespace MLC.Foundations.Form.PhaseDisk.CompatibleLevels
 
 variable {S : Set ℂ} {ι : Type*} {h : ι → S → ℝ} {c : S}
@@ -73,24 +107,11 @@ theorem comparison_at (H : CompatibleLevels h) (hs : IsCompact S)
       D.domain k ⊆ N.piece k ∧ N.piece k ⊆ ball (c : ℂ) (D.radius k) ∧
       closure (N.piece (k+1)) ⊆ N.piece k ∧
       (ENNReal.ofReal (w k))⁻¹ ≤ extWidth volume (N.loops k) := by
-  let P (_ : ℕ) (r d : ℝ) := ∃ U : Set ℂ, IsOpen U ∧ ball (c : ℂ) d ⊆ U ∧
-    U ⊆ ball (c : ℂ) r ∧ IsConnected (U ∩ S)
-  have hP (k : ℕ) (ε : ℝ) (hε : 0 < ε) :
-      ∃ r d : ℝ, 0 < r ∧ r < ε ∧ 0 < d ∧ d ≤ r ∧ P k r d := by
-    obtain ⟨U, ho, hc, hu, hn⟩ := H.exists_piece hs hp hsep (half_pos hε)
-    obtain ⟨δ, hd, hδ⟩ := Metric.isOpen_iff.mp ho c hc
-    exact ⟨ε / 2, min δ (ε / 2), half_pos hε, half_lt_self hε, lt_min hd (half_pos hε),
-      min_le_right _ _, U, ho, (ball_subset_ball (min_le_left _ _)).trans hδ, hu, hn⟩
-  obtain ⟨D, ht, hd⟩ := exists_scales_within time hne (fun k => Real.exp (2 * Real.pi / w k))
-    (fun k => Real.one_lt_exp_iff.mpr (div_pos (by positivity) (hw k))) P hP
-  have enlarge (k : ℕ) : ∃ U : Set ℂ, IsOpen U ∧ D.domain k ⊆ U ∧
-      U ⊆ ball (c : ℂ) (D.radius k) ∧ IsConnected (U ∩ S) := by
-    obtain ⟨d, hd', ⟨U, ho, hu, hb, hn⟩, he, herr⟩ := (hd k).2
-    exact ⟨U, ho, (D.domain_subset_gap k hd' (by rw [ht]; exact he)
-      (by rw [ht]; exact herr)).trans hu, hb, hn⟩
-  obtain ⟨N, hn⟩ := D.exists_nest_between enlarge
-  exact ⟨D, N, ht, fun k => ⟨(hn k).1, (hn k).2.1, (hn k).2.2.1,
-    (D.reciprocal_le_of_ratio k (hw k) (hd k).1.ge).trans (hn k).2.2.2⟩⟩
+  obtain ⟨D, N, ht, hn⟩ := comparison_of_pieces (S := S) (c := (c : ℂ))
+    (fun _ _ => True) (fun _ _ hε => by
+      obtain ⟨U, ho, hc, hu, hn⟩ := H.exists_piece hs hp hsep hε
+      exact ⟨U, ho, hc, hu, hn, trivial⟩) time hne w hw
+  exact ⟨D, N, ht, fun k => (hn k).2⟩
 
 /-- The right endpoint of the unit disk is exposed by the real part. -/
 theorem re_lt_one_of_ne {z : ℂ} (hz : ‖z‖ ≤ 1) (hne : z ≠ 1) : z.re < 1 := by

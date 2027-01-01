@@ -264,46 +264,120 @@ end Satellite
 
 /-! ## Connected neighbourhoods -/
 
-/-- **Small connected neighbourhoods at a satellite root.** -/
-theorem exists_open_connected_of_satellite (hn : 1 ≤ n) (hq : 2 ≤ q) (hmin : Function.minimalPeriod (fc c₀) z₀ = n)
-    (hroot : IsPrimitiveRoot (deriv ((fc c₀)^[n]) z₀) q) {ε : ℝ} (hε : 0 < ε) :
-    ∃ U : Set ℂ, IsOpen U ∧ c₀ ∈ U ∧ IsConnected (U ∩ MandelbrotSet) ∧ U ⊆ ball c₀ ε := by
-  have : CompactSpace MandelbrotSet := isCompact_iff_compactSpace.1 isCompact_mandelbrot
-  obtain ⟨ζ, μ, r, R, S⟩ := exists_satellite hn hq hmin hroot
+namespace Satellite
+
+/-- On this closed source disk the joint fibre of the two central
+values consists only of the centre. -/
+def Isolates (S : Satellite c₀ z₀ n q ζ μ r R) (ρ : ℝ) : Prop :=
+  ∀ x : MandelbrotSet, dist (x : ℂ) c₀ ≤ ρ →
+    cycleMap ζ n x = deriv ((fc c₀)^[n]) z₀ → S.tau x = 1 → (x : ℂ) = c₀
+
+/-- A relative cut of M using the old rotation coordinate and the
+new one on the attached limb. The source ball is a local cutoff. -/
+def cut (S : Satellite c₀ z₀ n q ζ μ r R) (ρ δ : ℝ) : Set MandelbrotSet :=
+  {c | dist (c : ℂ) c₀ < ρ ∧
+    dist (cycleMap ζ n c, S.tau c) (deriv ((fc c₀)^[n]) z₀, (1 : ℂ)) < δ}
+
+/-- The two parts of the relative frontier. One lies in the old
+nonrepelling locus. The other lies on the attached limb, where the
+new multiplier has modulus at most one. -/
+def cutEdge (_S : Satellite c₀ z₀ n q ζ μ r R) (ρ δ : ℝ) : Set MandelbrotSet :=
+  {c | dist (c : ℂ) c₀ < ρ ∧
+    ((‖deriv ((fc c)^[n]) (ζ c)‖ ≤ 1 ∧
+      dist (deriv ((fc c)^[n]) (ζ c)) (deriv ((fc c₀)^[n]) z₀) = δ) ∨
+     (c ∈ limbSet c₀ z₀ n ζ r ∧ ‖μ c‖ ≤ 1 ∧ dist (μ c) 1 = δ))}
+
+/-- Approach a multiplier on the cut circle from the inside. Openness
+of the multiplier suffices, even at a branch point. -/
+private lemma approach {f : ℂ → ℂ} {u : ℂ} {ρ δ : ℝ} {W : Set MandelbrotSet}
+    (hρr : ρ < r) (hδ : 0 < δ) (hu : ‖u‖ ≤ 1)
+    (ho : ∀ s ⊆ ball c₀ r, IsOpen s → IsOpen (f '' s))
+    (hm : ∀ y ∈ ball c₀ r, ‖f y‖ ≤ 1 → y ∈ MandelbrotSet)
+    (hw : IsOpen W) {x : MandelbrotSet} (hx : dist (x : ℂ) c₀ < ρ)
+    (hxw : x ∈ W) (hx1 : ‖f x‖ ≤ 1) (he : dist (f x) u = δ) :
+    x ∈ closure {y : MandelbrotSet | dist (y : ℂ) c₀ < ρ ∧ y ∈ W ∧
+      ‖f y‖ ≤ 1 ∧ dist (f y) u < δ} := by
+  have hcl : f x ∈ closure (ball u δ) := by
+    rw [closure_ball _ hδ.ne']
+    exact mem_closedBall.mpr he.le
+  have hs : f x ∈ closure (closedBall (0 : ℂ) 1 ∩ ball u δ) := by
+    have hi : u ∈ interior (ball u δ) := by rw [isOpen_ball.interior_eq]; exact mem_ball_self hδ
+    refine closure_mono (s := openSegment ℝ (f x) u) ?_
+      (segment_subset_closure_openSegment (left_mem_segment ..))
+    exact subset_inter ((convex_closedBall (0 : ℂ) 1).openSegment_subset
+      (mem_closedBall_zero_iff.mpr hx1) (mem_closedBall_zero_iff.mpr hu))
+      (((convex_ball u δ).openSegment_closure_interior_subset_interior hcl hi).trans interior_subset)
+  refine mem_closure_iff.mpr fun V hv hxv => ?_
+  obtain ⟨O, hO, hpre⟩ := isOpen_induced_iff.mp (hv.inter hw)
+  have hxO : (x : ℂ) ∈ O := show x ∈ Subtype.val ⁻¹' O by rw [hpre]; exact ⟨hxv, hxw⟩
+  have him := ho (O ∩ ball c₀ ρ) (inter_subset_right.trans (ball_subset_ball hρr.le))
+    (hO.inter isOpen_ball)
+  obtain ⟨_, ⟨y, ⟨hy, hyρ⟩, rfl⟩, h1, h2⟩ :=
+    mem_closure_iff.mp hs _ him ⟨x, ⟨hxO, hx⟩, rfl⟩
+  have hym := hm y (ball_subset_ball hρr.le hyρ) (mem_closedBall_zero_iff.mp h1)
+  have hvw : (⟨y, hym⟩ : MandelbrotSet) ∈ V ∩ W := by rw [← hpre]; exact hy
+  exact ⟨⟨y, hym⟩, hvw.1, hyρ, hvw.2, mem_closedBall_zero_iff.mp h1, h2⟩
+
+end Satellite
+
+/-- The satellite multiplier takes open sets in the continuation disk
+to open sets. It is nonconstant because the central value is isolated. -/
+theorem Satellite.open_new (S : Satellite c₀ z₀ n q ζ μ r R) :
+    ∀ s ⊆ ball c₀ r, IsOpen s → IsOpen (μ '' s) := by
   have hr := S.r_pos
   have h0r := mem_ball_self (x := c₀) hr
-  set l := deriv ((fc c₀)^[n]) z₀ with hl
-  have hl1 : ‖l‖ = 1 := Complex.norm_eq_one_of_pow_eq_one hroot.pow_eq_one (by omega)
-  set lam : ℂ → ℂ := fun c => deriv ((fc c)^[n]) (ζ c) with hlam
-  have hlam0 : lam c₀ = l := by rw [hlam, hl, ← S.zeta]
-  have hopen : ∀ s ⊆ ball c₀ r, IsOpen s → IsOpen (lam '' s) := fun s hs hso =>
-    isOpen_image_multiplier hn hr S.analytic (fun c hc => (S.fixed c hc).1) (by show ‖lam c₀‖ = 1; rw [hlam0, hl1]) hs hso
-  have hopen' : ∀ s ⊆ ball c₀ r, IsOpen s → IsOpen (μ '' s) := fun s hs hso => by
-    refine (AnalyticOnNhd.is_constant_or_isOpen (fun c hc => S.mu_analytic c hc) (convex_ball c₀ r).isPreconnected).resolve_left (fun ⟨w, hw⟩ => ?_) s hs hso
-    obtain ⟨c, hc, hne⟩ := (infinite_of_mem_nhds c₀ (ball_mem_nhds c₀ hr)).exists_notMem_finite (finite_singleton c₀)
-    exact S.mu_ne c hc hne (by rw [hw c hc, ← hw c₀ h0r, S.mu_self])
-  have hM : ∀ c ∈ ball c₀ r, ‖lam c‖ ≤ 1 → c ∈ MandelbrotSet := fun c hc h =>
-    mem_mandelbrot_of_norm_le isOpen_ball hopen (fun c hc h => mem_mandelbrot_of_attracting hn (S.fixed c hc).1 h) hc h
-  have hM' : ∀ c ∈ ball c₀ r, ‖μ c‖ ≤ 1 → c ∈ MandelbrotSet := fun c hc h =>
-    mem_mandelbrot_of_norm_le isOpen_ball hopen' (fun c hc h => by
+  intro s hs hso
+  refine (AnalyticOnNhd.is_constant_or_isOpen (fun c hc => S.mu_analytic c hc) (convex_ball c₀ r).isPreconnected).resolve_left (fun ⟨w, hw⟩ => ?_) s hs hso
+  obtain ⟨c, hc, hne⟩ := (infinite_of_mem_nhds c₀ (ball_mem_nhds c₀ hr)).exists_notMem_finite (finite_singleton c₀)
+  exact S.mu_ne c hc hne (by rw [hw c hc, ← hw c₀ h0r, S.mu_self])
+
+theorem Satellite.mem_of_new (S : Satellite c₀ z₀ n q ζ μ r R)
+    (hn : 1 ≤ n) (hq : 2 ≤ q) :
+    ∀ c ∈ ball c₀ r, ‖μ c‖ ≤ 1 → c ∈ MandelbrotSet := fun c hc h =>
+    mem_mandelbrot_of_norm_le isOpen_ball S.open_new (fun c hc h => by
       have hne : c ≠ c₀ := by rintro rfl; rw [S.mu_self, norm_one] at h; exact lt_irrefl _ h
       obtain ⟨y, hy⟩ := S.exists_pt c hc hne
       exact mem_mandelbrot_of_attracting (Nat.mul_pos hn (by omega)) hy.2.1 (by rw [S.multiplier c hc hne y hy]; exact h)) hc h
-  set b₀ : MandelbrotSet := ⟨c₀, hM c₀ h0r (by rw [hlam0, hl1])⟩ with hb₀
-  set T := limbSet c₀ z₀ n ζ r with hT
-  set Φ : MandelbrotSet → ℂ × ℂ := fun c => (cycleMap ζ n c, S.tau c) with hΦ
-  have hb₀T : b₀ ∉ T := fun h => S.not_mem_self hl1.le h rfl
-  have hσ : ∀ c : MandelbrotSet, ‖lam c‖ ≤ 1 → Φ c = (lam c, 1) := fun c h => by
-    have h1 : c ∉ T := fun h2 => absurd h (not_le.2 h2.2.1)
-    rw [hΦ]; simp only [Satellite.tau]; rw [cycleMap_of_le h, ite_eq_right h1]
-  have hτ : ∀ c : MandelbrotSet, (c ∈ T ∨ c = b₀) → ‖μ c‖ ≤ 1 → Φ c = (l, μ c) := fun c h h1 => by
-    rcases h with h | rfl
-    · rw [hΦ]; simp only [Satellite.tau]; rw [h.2.2, ite_eq_left h, newMap, ite_eq_left h1]
-    · rw [hσ b₀ (by show ‖lam c₀‖ ≤ 1; rw [hlam0, hl1])]
-      show (lam c₀, (1 : ℂ)) = (l, μ c₀)
-      rw [hlam0, S.mu_self]
-  have hΦ0 : Φ b₀ = (l, 1) := by rw [hτ b₀ (Or.inr rfl) (by show ‖μ c₀‖ ≤ 1; rw [S.mu_self, norm_one])]; show (l, μ c₀) = _; rw [S.mu_self]
-  have hΦc : ∀ c : MandelbrotSet, (c : ℂ) ∈ ball c₀ r → ContinuousAt Φ c := fun c hc => (S.continuousAt_sigma hc).prodMk (S.continuousAt_tau hl1.le hc)
+
+/-- Distance to the central pair of multipliers in the maximum metric. -/
+def Satellite.offset (S : Satellite c₀ z₀ n q ζ μ r R) (x : MandelbrotSet) : ℝ :=
+  dist (cycleMap ζ n x, S.tau x) (deriv ((fc c₀)^[n]) z₀, (1 : ℂ))
+
+/-- A strict pointwise comparison with the sphere yields a uniform
+threshold. An empty sphere imposes no constraint. -/
+theorem Satellite.exists_threshold (S : Satellite c₀ z₀ n q ζ μ r R)
+    (hl : ‖deriv ((fc c₀)^[n]) z₀‖ ≤ 1) {ρ a : ℝ} (hr : ρ < r)
+    (h : ∀ y : MandelbrotSet, dist (y : ℂ) c₀ = ρ → a < S.offset y) :
+    ∃ δ : ℝ, a < δ ∧ ∀ y : MandelbrotSet, dist (y : ℂ) c₀ = ρ → δ < S.offset y := by
+  let _ : CompactSpace MandelbrotSet := isCompact_iff_compactSpace.mp isCompact_mandelbrot
+  let K := {y : MandelbrotSet | dist (y : ℂ) c₀ = ρ}
+  have hk : IsCompact K :=
+    (isClosed_eq (continuous_subtype_val.dist continuous_const) continuous_const).isCompact
+  have hf : ContinuousOn S.offset K := by
+    intro y hy
+    have hyr : (y : ℂ) ∈ ball c₀ r := (show dist (y : ℂ) c₀ = ρ from hy).trans_lt hr
+    have hcont : ContinuousAt S.offset y :=
+      ((S.continuousAt_sigma hyr).prodMk (S.continuousAt_tau hl hyr)).dist continuousAt_const
+    exact hcont.continuousWithinAt
+  by_cases hem : K.Nonempty
+  · obtain ⟨z, hz, hm⟩ := hk.exists_isMinOn hem hf
+    obtain ⟨δ, hδ, hδz⟩ := exists_between (h z hz)
+    exact ⟨δ, hδ, fun y hy => hδz.trans_le (hm hy)⟩
+  · exact ⟨a + 1, by linarith, fun y hy => (hem ⟨y, hy⟩).elim⟩
+
+/-- Isolation is needed to obtain cuts around a root. For a target
+away from the root we will compare its offset directly with the sphere. -/
+theorem Satellite.isolating_radii (S : Satellite c₀ z₀ n q ζ μ r R)
+    (hn : 1 ≤ n) (hq : 2 ≤ q) (hmin : Function.minimalPeriod (fc c₀) z₀ = n)
+    (hroot : IsPrimitiveRoot (deriv ((fc c₀)^[n]) z₀) q) {ε : ℝ} (hε : 0 < ε) :
+    ∃ ρ : ℝ, 0 < ρ ∧ ρ < ε ∧ ρ < r ∧ S.Isolates ρ := by
+  have hr := S.r_pos
+  let b₀ : MandelbrotSet := ⟨c₀, S.mem_of_new hn hq c₀ (mem_ball_self hr)
+    (by rw [S.mu_self, norm_one])⟩
+  let l := deriv ((fc c₀)^[n]) z₀
+  let lam := fun c => deriv ((fc c)^[n]) (ζ c)
+  let T := limbSet c₀ z₀ n ζ r
+  let Φ := fun c : MandelbrotSet => (cycleMap ζ n c, S.tau c)
   -- the radii
   obtain ⟨r', hr', hK⟩ := Metric.eventually_nhds_iff_ball.1 (S.eventually_not_both b₀.2 hn hq hmin hroot)
   set ρ := min (min (r / 2) (r' / 2)) (ε / 2) with hρd
@@ -312,7 +386,6 @@ theorem exists_open_connected_of_satellite (hn : 1 ≤ n) (hq : 2 ≤ q) (hmin :
   have hρr' : ρ < r' := ((min_le_left _ _).trans (min_le_right _ _)).trans_lt (half_lt_self hr')
   have hρε : ρ < ε := (min_le_right _ _).trans_lt (half_lt_self hε)
   set K : Set MandelbrotSet := {c | dist c b₀ ≤ ρ} with hKd
-  have hKcl : IsClosed K := isClosed_le (continuous_id.dist continuous_const) continuous_const
   have hKr : ∀ c ∈ K, (c : ℂ) ∈ ball c₀ r := fun c hc => lt_of_le_of_lt hc hρr
   -- the fibre of `(λ₀, 1)` is one point
   have hfib : ∀ c ∈ K, Φ c = (l, 1) → c = b₀ := fun c hc e => by
@@ -334,23 +407,58 @@ theorem exists_open_connected_of_satellite (hn : 1 ≤ n) (hq : 2 ≤ q) (hmin :
         have h3 := cycleRoot_cycleMap h (S.fixed c (hKr c hc)).1 (S.fixed c (hKr c hc)).2
         rw [e1] at h3
         exact hK c (lt_of_le_of_lt hc hρr') hne' c.2 h h3 y hy hrep h2
-  obtain ⟨δ, hδ, hsmall⟩ : ∃ δ > 0, ∀ c ∈ K, dist (Φ c) (l, 1) < δ → dist c b₀ < ρ := by
-    have h1 : IsClosed (Φ '' {c : MandelbrotSet | dist c b₀ = ρ}) :=
-      ((isClosed_eq (continuous_id.dist continuous_const) continuous_const).isCompact.image_of_continuousOn fun c hc =>
-        (hΦc c (hKr c (le_of_eq hc))).continuousWithinAt).isClosed
-    obtain ⟨δ, hδ, h⟩ := Metric.isOpen_iff.1 h1.isOpen_compl (l, 1) (by
-      rintro ⟨c, hc, e⟩
-      have h2 : dist c b₀ = ρ := hc
-      rw [hfib c (le_of_eq hc) e, dist_self] at h2
-      exact hρ.ne h2)
-    exact ⟨δ, hδ, fun c h2 h3 => lt_of_le_of_ne h2 fun h4 => h h3 ⟨c, h4, rfl⟩⟩
+  refine ⟨ρ, hρ, hρε, hρr, ?_⟩
+  intro x hx ha hb
+  exact congrArg Subtype.val (hfib x hx (Prod.ext ha hb))
+
+/-- Any positive threshold strictly below all offsets on the cutoff
+sphere gives a connected cut with the same frontier formula. -/
+theorem Satellite.cut_of_barrier (S : Satellite c₀ z₀ n q ζ μ r R)
+    (hn : 1 ≤ n) (hq : 2 ≤ q)
+    (hroot : IsPrimitiveRoot (deriv ((fc c₀)^[n]) z₀) q)
+    {ρ δ : ℝ} (hρ : 0 < ρ) (hρr : ρ < r) (hδ : 0 < δ)
+    (hbar : ∀ y : MandelbrotSet, dist (y : ℂ) c₀ = ρ → δ < S.offset y) :
+    IsOpen (S.cut ρ δ) ∧ IsPreconnected (S.cut ρ δ) ∧
+    c₀ ∈ Subtype.val '' S.cut ρ δ ∧ frontier (S.cut ρ δ) = S.cutEdge ρ δ := by
+  have hr := S.r_pos
+  have h0r := mem_ball_self (x := c₀) hr
+  set l := deriv ((fc c₀)^[n]) z₀ with hl
+  have hl1 : ‖l‖ = 1 := Complex.norm_eq_one_of_pow_eq_one hroot.pow_eq_one (by omega)
+  set lam : ℂ → ℂ := fun c => deriv ((fc c)^[n]) (ζ c) with hlam
+  have hlam0 : lam c₀ = l := by rw [hlam, hl, ← S.zeta]
+  have hopen : ∀ s ⊆ ball c₀ r, IsOpen s → IsOpen (lam '' s) := fun s hs hso =>
+    isOpen_image_multiplier hn hr S.analytic (fun c hc => (S.fixed c hc).1) (by show ‖lam c₀‖ = 1; rw [hlam0, hl1]) hs hso
+  have hopen' := S.open_new
+  have hM : ∀ c ∈ ball c₀ r, ‖lam c‖ ≤ 1 → c ∈ MandelbrotSet := fun c hc h =>
+    mem_mandelbrot_of_norm_le isOpen_ball hopen (fun c hc h => mem_mandelbrot_of_attracting hn (S.fixed c hc).1 h) hc h
+  have hM' := S.mem_of_new hn hq
+  set b₀ : MandelbrotSet := ⟨c₀, hM c₀ h0r (by rw [hlam0, hl1])⟩ with hb₀
+  set T := limbSet c₀ z₀ n ζ r with hT
+  set Φ : MandelbrotSet → ℂ × ℂ := fun c => (cycleMap ζ n c, S.tau c) with hΦ
+  have hb₀T : b₀ ∉ T := fun h => S.not_mem_self hl1.le h rfl
+  have hσ : ∀ c : MandelbrotSet, ‖lam c‖ ≤ 1 → Φ c = (lam c, 1) := fun c h => by
+    have h1 : c ∉ T := fun h2 => absurd h (not_le.2 h2.2.1)
+    rw [hΦ]; simp only [Satellite.tau]; rw [cycleMap_of_le h, ite_eq_right h1]
+  have hτ : ∀ c : MandelbrotSet, (c ∈ T ∨ c = b₀) → ‖μ c‖ ≤ 1 → Φ c = (l, μ c) := fun c h h1 => by
+    rcases h with h | rfl
+    · rw [hΦ]; simp only [Satellite.tau]; rw [h.2.2, ite_eq_left h, newMap, ite_eq_left h1]
+    · rw [hσ b₀ (by show ‖lam c₀‖ ≤ 1; rw [hlam0, hl1])]
+      show (lam c₀, (1 : ℂ)) = (l, μ c₀)
+      rw [hlam0, S.mu_self]
+  have hΦ0 : Φ b₀ = (l, 1) := by rw [hτ b₀ (Or.inr rfl) (by show ‖μ c₀‖ ≤ 1; rw [S.mu_self, norm_one])]; show (l, μ c₀) = _; rw [S.mu_self]
+  have hΦc : ∀ c : MandelbrotSet, (c : ℂ) ∈ ball c₀ r → ContinuousAt Φ c := fun c hc => (S.continuousAt_sigma hc).prodMk (S.continuousAt_tau hl1.le hc)
+  set K : Set MandelbrotSet := {c | dist c b₀ ≤ ρ} with hKd
+  have hKcl : IsClosed K := isClosed_le (continuous_id.dist continuous_const) continuous_const
+  have hKr : ∀ c ∈ K, (c : ℂ) ∈ ball c₀ r := fun c hc => lt_of_le_of_lt hc hρr
+  have hsmall (c) (hc : c ∈ K) (h : dist (Φ c) (l, 1) ≤ δ) : dist c b₀ < ρ :=
+    lt_of_le_of_ne hc fun he => (hbar c he).not_ge h
   -- the neighbourhood
   set N : Set MandelbrotSet := {c | dist c b₀ < ρ ∧ dist (Φ c) (l, 1) < δ} with hN
   have hNK : N ⊆ K := fun c hc => hc.1.le
   have hNo : IsOpen N := isOpen_iff_mem_nhds.2 fun c hc =>
     (((continuous_id.dist continuous_const).continuousAt).eventually_lt (continuousAt_const (y := ρ)) hc.1).and
       (((hΦc c (hKr c hc.1.le)).dist continuousAt_const).eventually_lt continuousAt_const hc.2)
-  have hNiff : ∀ c ∈ K, c ∈ N ↔ dist (Φ c) (l, 1) < δ := fun c hc => ⟨fun h => h.2, fun h => ⟨hsmall c hc h, h⟩⟩
+  have hNiff : ∀ c ∈ K, c ∈ N ↔ dist (Φ c) (l, 1) < δ := fun c hc => ⟨fun h => h.2, fun h => ⟨hsmall c hc h.le, h⟩⟩
   have hc₀N : b₀ ∈ N := ⟨by rw [dist_self]; exact hρ, by rw [hΦ0, dist_self]; exact hδ⟩
   have hnearK : ∀ c ∈ N, ∀ᶠ c' in 𝓝 (c : ℂ), dist c' c₀ < ρ := fun c hc => isOpen_ball.mem_nhds (show (c : ℂ) ∈ ball c₀ ρ from hc.1)
   have hlc : ContinuousOn (fun c : MandelbrotSet => lam c) K := fun c hc =>
@@ -406,7 +514,79 @@ theorem exists_open_connected_of_satellite (hn : 1 ≤ n) (hq : 2 ≤ q) (hmin :
         exact ⟨hc'M, ⟨h1.le, Or.inl ((hOm ⟨c', hc'M⟩).1 h2)⟩, h3⟩
     filter_upwards [S.sigma_eventually_eq (hKr b hbK) h1, S.tau_eventually_eq (hKr b hbK) hbne h2] with c' h3 h4
     rw [hΦ]; simp only [h3, h4]
-  exact exists_open_of_nhds hNo hNc (c₀ := b₀) hc₀N fun c hc => hc.1.trans hρε
+  refine ⟨hNo, hNc, ⟨b₀, hc₀N, rfl⟩, ?_⟩
+  change frontier N = {c | dist c b₀ < ρ ∧
+    ((‖lam c‖ ≤ 1 ∧ dist (lam c) l = δ) ∨ (c ∈ T ∧ ‖μ c‖ ≤ 1 ∧ dist (μ c) 1 = δ))}
+  have old (c : MandelbrotSet) (hc : ‖lam c‖ ≤ 1) :
+      dist (Φ c) (l, 1) = dist (lam c) l := by
+    rw [hσ c hc, Prod.dist_eq, dist_self, max_eq_left dist_nonneg]
+  have new (c : MandelbrotSet) (hc : c ∈ T) (hm : ‖μ c‖ ≤ 1) :
+      dist (Φ c) (l, 1) = dist (μ c) 1 := by
+    rw [hτ c (Or.inl hc) hm, Prod.dist_eq, dist_self, max_eq_right dist_nonneg]
+  rw [hNo.frontier_eq]
+  ext c
+  constructor
+  · rintro ⟨hcl, hout⟩
+    have hc := closure_minimal hNK hKcl hcl
+    have he : dist (Φ c) (l, 1) = δ := by
+      refine le_antisymm (le_of_not_gt fun h => ?_) (not_lt.mp (mt (hNiff c hc).mpr hout))
+      have ht := continuousAt_const.eventually_lt ((hΦc c (hKr c hc)).dist continuousAt_const) h
+      obtain ⟨y, hy, hyN⟩ := mem_closure_iff_nhds.mp hcl _ ht
+      exact (not_lt_of_ge hy.le) hyN.2
+    refine ⟨hsmall c hc he.le, ?_⟩
+    by_cases ha : ‖lam c‖ ≤ 1
+    · exact Or.inl ⟨ha, (old c ha).symm.trans he⟩
+    by_cases hb : c ∈ T ∧ ‖μ c‖ ≤ 1
+    · exact Or.inr ⟨hb.1, hb.2, (new c hb.1 hb.2).symm.trans he⟩
+    have hne : (c : ℂ) ≠ c₀ := fun h => hout ((Subtype.ext h : c = b₀).symm ▸ hc₀N)
+    have hloc : ∀ᶠ y in 𝓝 c, Φ y = Φ c := by
+      filter_upwards [S.sigma_eventually_eq (hKr c hc) (lt_of_not_ge ha),
+        S.tau_eventually_eq (hKr c hc) hne (fun ht => lt_of_not_ge fun h => hb ⟨ht, h⟩)]
+        with y hy hy' using Prod.ext hy hy'
+    obtain ⟨y, hy, hyN⟩ := mem_closure_iff_nhds.mp hcl _ hloc
+    exact (ne_of_lt hyN.2 ((congrArg (fun z => dist z (l, 1)) hy).trans he)).elim
+  · rintro ⟨hc, ⟨ha, he⟩ | ⟨ht, hm, he⟩⟩
+    · refine ⟨closure_mono ?_ (Satellite.approach hρr hδ hl1.le hopen hM isOpen_univ
+        hc (mem_univ c) ha he), fun h => ne_of_lt h.2 ((old c ha).trans he)⟩
+      rintro y ⟨hy, _, h1, h2⟩
+      exact ⟨hy, (old y h1).trans_lt h2⟩
+    · refine ⟨closure_mono ?_ (Satellite.approach hρr hδ norm_one.le hopen' hM' S.isOpen_limbSet
+        hc ht hm he), fun h => ne_of_lt h.2 ((new c ht hm).trans he)⟩
+      rintro y ⟨hy, ht', h1, h2⟩
+      exact ⟨hy, (new y ht' h1).trans_lt h2⟩
+
+/-- With one fixed local continuation, arbitrarily small source balls
+support a whole interval of connected cuts. Their relative frontiers are
+exactly the two nonrepelling multiplier levels, with no contribution
+from the cutoff sphere. -/
+theorem Satellite.small_cuts (S : Satellite c₀ z₀ n q ζ μ r R)
+    (hn : 1 ≤ n) (hq : 2 ≤ q) (hmin : Function.minimalPeriod (fc c₀) z₀ = n)
+    (hroot : IsPrimitiveRoot (deriv ((fc c₀)^[n]) z₀) q) {ε : ℝ} (hε : 0 < ε) :
+    ∃ ρ : ℝ, 0 < ρ ∧ ρ < ε ∧ ρ < r ∧ S.Isolates ρ ∧ ∃ Δ > 0, ∀ δ ∈ Ioo 0 Δ,
+      IsOpen (S.cut ρ δ) ∧ IsPreconnected (S.cut ρ δ) ∧
+      c₀ ∈ Subtype.val '' S.cut ρ δ ∧ frontier (S.cut ρ δ) = S.cutEdge ρ δ := by
+  obtain ⟨ρ, hρ, hρε, hr, hi⟩ := S.isolating_radii hn hq hmin hroot hε
+  have hl := Complex.norm_eq_one_of_pow_eq_one hroot.pow_eq_one (by omega)
+  have hp (y : MandelbrotSet) (hy : dist (y : ℂ) c₀ = ρ) : 0 < S.offset y := by
+    refine dist_pos.mpr fun e => hρ.ne ?_
+    have he := hi y hy.le (congrArg Prod.fst e) (congrArg Prod.snd e)
+    rw [← hy, he, dist_self]
+  obtain ⟨Δ, hΔ, hb⟩ := S.exists_threshold hl.le hr hp
+  exact ⟨ρ, hρ, hρε, hr, hi, Δ, hΔ, fun _ h =>
+    S.cut_of_barrier hn hq hroot hρ hr h.1 fun y hy => h.2.trans (hb y hy)⟩
+
+/-- **Small connected neighbourhoods at a satellite root.** -/
+theorem exists_open_connected_of_satellite (hn : 1 ≤ n) (hq : 2 ≤ q) (hmin : Function.minimalPeriod (fc c₀) z₀ = n)
+    (hroot : IsPrimitiveRoot (deriv ((fc c₀)^[n]) z₀) q) {ε : ℝ} (hε : 0 < ε) :
+    ∃ U : Set ℂ, IsOpen U ∧ c₀ ∈ U ∧ IsConnected (U ∩ MandelbrotSet) ∧ U ⊆ ball c₀ ε := by
+  obtain ⟨ζ, μ, r, R, S⟩ := exists_satellite hn hq hmin hroot
+  obtain ⟨ρ, _, hρε, _, _, Δ, hΔ, h⟩ := S.small_cuts hn hq hmin hroot hε
+  obtain ⟨ho, hc, ⟨x, hx, he⟩, _⟩ := h (Δ / 2) ⟨half_pos hΔ, half_lt_self hΔ⟩
+  rw [← he]
+  exact exists_open_of_nhds ho hc hx fun y hy => by
+    change dist (y : ℂ) (x : ℂ) < ε
+    rw [he]
+    exact hy.1.trans hρε
 
 /-- **Lemma T at every satellite root**: at every `c` with a point `z` of the exact period `n` whose multiplier is a primitive `q`-th root of unity,
 `q ≥ 2`. -/

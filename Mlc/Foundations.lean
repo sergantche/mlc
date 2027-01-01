@@ -164,6 +164,7 @@ import Mlc.Foundations.FQcPhaseWake
 import Mlc.Foundations.FQcPhaseSelection
 import Mlc.Foundations.FQcLevelCuts
 import Mlc.Foundations.FQcPhaseCuts
+import Mlc.Foundations.FQcDiskCoordinates
 import Mlc.Foundations.FQcGrotzsch
 import Mlc.Foundations.FQcAnnulus
 import Mlc.Foundations.FQcBeltrami

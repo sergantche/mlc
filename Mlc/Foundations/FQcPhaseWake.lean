@@ -152,13 +152,13 @@ theorem width_between {U V : Set ℂ} (k : ℕ) (hu : D.domain k ⊆ U)
     (D.cover k) he).trans (extWidth_mono (loopFamily_mono
       (sdiff_subset_sdiff_left hu) Subset.rfl hu))
 
-/-- Choosing any relatively connected enlargement within each parameter
-disk preserves strict nesting and the same lower bound for the width. -/
-theorem exists_nest_between
+/-- Retain a predicate of each chosen piece, for instance its exact
+trace in multiplier coordinates. -/
+theorem exists_nest_between_with (Q : ℕ → Set ℂ → Prop)
     (h : ∀ k, ∃ U : Set ℂ, IsOpen U ∧ D.domain k ⊆ U ∧ U ⊆ ball c (D.radius k) ∧
-      IsConnected (U ∩ S)) :
+      IsConnected (U ∩ S) ∧ Q k U) :
     ∃ N : ConnectedNest S c, ∀ k,
-      D.domain k ⊆ N.piece k ∧ N.piece k ⊆ ball c (D.radius k) ∧
+      Q k (N.piece k) ∧ D.domain k ⊆ N.piece k ∧ N.piece k ⊆ ball c (D.radius k) ∧
       closure (N.piece (k+1)) ⊆ N.piece k ∧
       ENNReal.ofReal (Real.log (D.outer k / D.inner k) / (2 * Real.pi)) ≤
         extWidth volume (N.loops k) := by
@@ -174,11 +174,26 @@ theorem exists_nest_between
     { piece := U
       open_piece := fun k => (hu k).1
       contains := fun k => (hu k).2.1 (D.mem_domain k)
-      connected := fun k => (hu k).2.2.2
+      connected := fun k => (hu k).2.2.2.1
       compact_closure := fun k => (isBounded_ball.subset (hsub k)).isCompact_closure
       nested := fun k => subset_closure.trans (hnest k) }
-  exact ⟨N, fun k => ⟨(hu k).2.1, hsub k, hnest k,
+  exact ⟨N, fun k => ⟨(hu k).2.2.2.2, (hu k).2.1, hsub k, hnest k,
     D.width_between k (hu k).2.1 (hsub (k+1))⟩⟩
+
+/-- Choosing any relatively connected enlargement within each parameter
+disk preserves strict nesting and the same lower bound for the width. -/
+theorem exists_nest_between
+    (h : ∀ k, ∃ U : Set ℂ, IsOpen U ∧ D.domain k ⊆ U ∧ U ⊆ ball c (D.radius k) ∧
+      IsConnected (U ∩ S)) :
+    ∃ N : ConnectedNest S c, ∀ k,
+      D.domain k ⊆ N.piece k ∧ N.piece k ⊆ ball c (D.radius k) ∧
+      closure (N.piece (k+1)) ⊆ N.piece k ∧
+      ENNReal.ofReal (Real.log (D.outer k / D.inner k) / (2 * Real.pi)) ≤
+        extWidth volume (N.loops k) := by
+  obtain ⟨N, hn⟩ := D.exists_nest_between_with (S := S) (fun _ _ => True) (fun k => by
+    obtain ⟨U, ho, hd, hb, hc⟩ := h k
+    exact ⟨U, ho, hd, hb, hc, trivial⟩)
+  exact ⟨N, fun k => (hn k).2⟩
 
 /-- Pointwise separating cuts at the chosen radii yield an actual nest and
 the per-level bound. There is no connectivity or shrinking hypothesis at c. -/
